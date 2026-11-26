@@ -1,0 +1,356 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Presentation Wildcard-masker</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  /* Bildspel: en bild i taget, stor text */
+  .slides { min-height: 60vh; display: flex; flex-direction: column; justify-content: center; }
+  .slide { display: block; margin-bottom: 48px; font-size: 1.25rem; }
+  .slides.ready .slide { display: none; margin: 0; }
+  .slides.ready .slide.active { display: block; }
+  .slide table { font-size: 1rem; }
+  .slide ol, .slide ul { margin-block: 6px; }
+  .slide .scroll { margin-block: 12px; }
+  .slide h1 { font-size: clamp(2.2rem, 7vw, 3.6rem); margin: 0 0 8px; }
+  .slide h2 { margin-top: 0; font-size: clamp(1.6rem, 4.5vw, 2.2rem); }
+  .slide pre { font-size: clamp(14px, 2vw, 18px); }
+  .slide .tva-kol { grid-template-columns: 1fr 1.15fr; align-items: start; }
+  .slide .tva-kol.lika { grid-template-columns: 1fr 1fr; }
+  .slide .tva-kol p { margin-top: 0; }
+  .slide .mermaid svg { max-height: 46vh; }
+  .slide details { font-size: 1.05rem; }
+  .slide .bildrubrik { font-size: 1.3rem; margin: 0 0 8px; }
+  .slide .liten { font-size: 1rem; color: var(--muted); }
+  @media (max-width: 760px) { .slide .tva-kol, .slide .tva-kol.lika { grid-template-columns: 1fr; } }
+  .slide.sektion { text-align: center; padding-block: 8vh; }
+  .slide.sektion .nr { color: var(--accent); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; font-size: 1rem; }
+  .slide.sektion h2 { border: 0; font-size: clamp(2rem, 6vw, 3rem); margin: 8px 0; }
+  .big { font-size: clamp(1.4rem, 4vw, 2rem); text-align: center; }
+  .controls { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-top: 1px solid var(--line); padding-top: 12px; margin-top: 24px; }
+  .controls button { font: inherit; font-weight: 600; background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 8px 16px; cursor: pointer; }
+  .controls button:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+  .controls button:disabled { opacity: .4; cursor: default; }
+  .counter { color: var(--muted); font-variant-numeric: tabular-nums; }
+  .hint { color: var(--muted); font-size: .9rem; text-align: center; }
+  :fullscreen main { max-width: 1100px; }
+  :fullscreen { background: var(--bg); overflow: auto; }
+  #show:fullscreen { padding-inline: max(16px, calc((100% - 1100px) / 2)); }
+  /* Fördjupningar: simulatorn i två kolumner och nivåmärken */
+  .slide .sim-yta { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+  .slide .sim-yta textarea { min-height: 150px; font-size: 14px; }
+  .slide .sim-yta .falt { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .slide .sim-yta .snabb button { font-size: .8rem; padding: 4px 8px; min-height: 30px; }
+  .slide .sim-yta table { font-size: .85rem; }
+  @media (max-width: 860px) { .slide .sim-yta { grid-template-columns: 1fr; } }
+  .slide .niva { font-size: .9rem; }
+  .slide .oktettrad { margin-top: 8px; }
+  .slide .bitar { max-width: 760px; }
+</style>
+</head>
+<body>
+<header class="sidhuvud">SN26 Lektionsmaterial</header>
+<nav class="kurser"><a href="index.html" aria-current="true">Routing och Switching Bas</a></nav>
+<nav class="veckor"><a href="index.html" aria-current="true">Föreläsning 6 – Accesslistor</a></nav>
+<nav class="undermeny"><a href="accesslistor-presentation.html">Presentation Accesslistor</a><a href="index.html">Accesslistor</a><a href="vlan-routing-presentation.html">Presentation VLAN-routing</a><a href="utokade-acl-presentation.html">Presentation Utökade ACL:er</a><a href="wildcard-presentation.html" aria-current="page">Presentation Wildcard-masker</a><a href="exempel-utokade-acl.html">Exempel Utökade ACL:er</a><a href="acl-visuellt.html">ACL visuellt</a></nav>
+<main id="show">
+
+<div class="slides">
+
+<section class="slide">
+  <h1>Wildcard-masker</h1>
+  <p class="lead">Från början – utan att du behöver kunna binära tal från start.</p>
+  <p>Vi börjar med hela tal, och tar in bitarna först när de behövs.</p>
+</section>
+
+<section class="slide">
+  <h2>Innehåll</h2>
+  <div class="tva-kol lika">
+    <div>
+      <p><b>Nivå 1 – Idén</b></p>
+      <ul><li>En regel att komma ihåg</li><li>Som en gatuadress</li><li>Hela delar: 0 och 255</li><li><code>host</code> och <code>any</code></li><li>Från nätmask till wildcard</li></ul>
+      <p><b>Nivå 2 – När det inte är 0 eller 255</b></p>
+      <ul><li>Snabbräkning: 255 minus</li><li>Binärt på en minut</li><li>Bit för bit</li><li>Start + wildcard = slut</li></ul>
+    </div>
+    <div>
+      <p><b>Nivå 3 – Lite svårare</b></p>
+      <ul><li>Från intervall till wildcard</li><li>Startadressen måste ligga rätt</li><li>När det inte går på en rad</li><li>De tre vanligaste felen</li><li>Masker med hål</li></ul>
+      <p><b>Öva</b></p>
+      <ul><li>Träna</li></ul>
+    </div>
+  </div>
+</section>
+
+<!-- ================= NIVÅ 1 ================= -->
+
+<section class="slide sektion">
+  <p class="nr">Nivå 1</p>
+  <h2>Idén</h2>
+</section>
+
+<section class="slide">
+  <h2>En regel att komma ihåg</h2>
+  <p class="big" style="font-size:clamp(1.8rem,6vw,3rem);margin:32px 0"><b>0 = måste stämma<br>1 = strunta i</b></p>
+  <p>En wildcard-mask står alltid efter en adress i en accesslista:</p>
+  <pre><code>access-list 10 permit 192.168.1.0 0.0.0.255</code></pre>
+  <p>Adressen säger <i>vad</i> vi jämför med. Wildcard-masken säger <i>vilka delar</i> som måste stämma.</p>
+</section>
+
+<section class="slide">
+  <h2>Som en gatuadress</h2>
+  <p>Brev till <b>alla som bor på Storgatan</b> – husnumret spelar ingen roll.</p>
+  <div class="scroll"><table>
+    <tr><th>Adress</th><th>Storgatan?</th><th>Får brev?</th></tr>
+    <tr><td>Storgatan 3</td><td>Ja</td><td class="fungerar"><b>Ja</b></td></tr>
+    <tr><td>Storgatan 48</td><td>Ja</td><td class="fungerar"><b>Ja</b></td></tr>
+    <tr><td>Lillgatan 3</td><td>Nej</td><td class="fungerarinte"><b>Nej</b></td></tr>
+  </table></div>
+  <p>Gatunamnet <b>måste stämma</b>. Husnumret <b>struntar vi i</b>.</p>
+  <p class="box"><code>192.168.1</code> är "gatan", sista delen är "husnumret". <code>0.0.0.255</code> säger: <i>de tre första delarna måste stämma, den sista struntar vi i.</i></p>
+</section>
+
+<section class="slide">
+  <h2>Hela delar: 0 och 255</h2>
+  <p>I wildcard-masken betyder <b>0</b> "måste stämma exakt" och <b>255</b> "spelar ingen roll".</p>
+  <div class="forklaring"><span><i class="l"></i>måste stämma (0)</span><span><i class="f"></i>spelar ingen roll (255)</span></div>
+  <div class="oktettrad"><b>192.168.1.0<br>0.0.0.255</b>
+  <div class="oktetter"><span class="lås">192</span><span class="lås">168</span><span class="lås">1</span><span class="fri">vad som helst</span></div></div>
+  <p class="liten">192.168.1.0 – 192.168.1.255, alltså 192.168.1.0/24.</p>
+  <div class="oktettrad"><b>10.20.0.0<br>0.0.255.255</b>
+  <div class="oktetter"><span class="lås">10</span><span class="lås">20</span><span class="fri">vad som helst</span><span class="fri">vad som helst</span></div></div>
+  <p class="liten">10.20.0.0 – 10.20.255.255, alltså 10.20.0.0/16.</p>
+  <div class="oktettrad"><b>10.0.0.0<br>0.255.255.255</b>
+  <div class="oktetter"><span class="lås">10</span><span class="fri">vad som helst</span><span class="fri">vad som helst</span><span class="fri">vad som helst</span></div></div>
+  <p class="liten">Allt som börjar på 10.</p>
+</section>
+
+<section class="slide">
+  <h2>Träff eller inte?</h2>
+  <p>Listan är <code>192.168.1.0 0.0.0.255</code>.</p>
+  <div class="oktetter" style="max-width:520px"><span class="lås">192</span><span class="lås">168</span><span class="lås">1</span><span class="fri">vad som helst</span></div>
+  <details><summary><code>192.168.1.77</code></summary><p><b class="fungerar">Träff.</b> 192, 168 och 1 stämmer. 77 spelar ingen roll.</p></details>
+  <details><summary><code>192.168.2.77</code></summary><p><b class="fungerarinte">Ingen träff.</b> Den tredje delen är 2, men måste vara 1.</p></details>
+  <details><summary><code>10.168.1.77</code></summary><p><b class="fungerarinte">Ingen träff.</b> Den första delen är 10, men måste vara 192.</p></details>
+  <p class="box">Fria delar skrivs ofta som <b>0</b> i adressen – de jämförs ändå inte.</p>
+</section>
+
+<section class="slide">
+  <h2>host och any</h2>
+  <p>Två ytterlägen har egna kortnamn.</p>
+  <div class="oktettrad"><b>Alla delar 0</b>
+  <div class="oktetter"><span class="lås">10</span><span class="lås">0</span><span class="lås">0</span><span class="lås">10</span></div></div>
+  <p><code>10.0.0.10 0.0.0.0</code> – allt måste stämma: exakt en adress. Kortare: <code>host 10.0.0.10</code>.</p>
+  <div class="oktettrad"><b>Alla delar 255</b>
+  <div class="oktetter"><span class="fri">fritt</span><span class="fri">fritt</span><span class="fri">fritt</span><span class="fri">fritt</span></div></div>
+  <p><code>0.0.0.0 255.255.255.255</code> – ingenting måste stämma: vilken adress som helst. Kortare: <code>any</code>.</p>
+</section>
+
+<section class="slide">
+  <h2>Från nätmask till wildcard</h2>
+  <p>En wildcard-mask är <b>nätmasken vänd ut och in</b>: 255 blir 0, och 0 blir 255.</p>
+  <div class="scroll"><table>
+    <tr><th>Prefix</th><th>Nätmask</th><th>Wildcard-mask</th></tr>
+    <tr><td>/8</td><td><code>255.0.0.0</code></td><td><code>0.255.255.255</code></td></tr>
+    <tr><td>/16</td><td><code>255.255.0.0</code></td><td><code>0.0.255.255</code></td></tr>
+    <tr><td>/24</td><td><code>255.255.255.0</code></td><td><code>0.0.0.255</code></td></tr>
+    <tr><td>/32</td><td><code>255.255.255.255</code></td><td><code>0.0.0.0</code></td></tr>
+  </table></div>
+  <p class="box"><b>Nätmasken</b> pekar ut nätet med 255. <b>Wildcard-masken</b> pekar ut samma sak med 0.</p>
+</section>
+
+<!-- ================= NIVÅ 2 ================= -->
+
+<section class="slide sektion">
+  <p class="nr">Nivå 2</p>
+  <h2>När det inte är 0 eller 255</h2>
+</section>
+
+<section class="slide">
+  <h2>Snabbräkning: 255 minus</h2>
+  <p>Ett /26 har nätmasken <code>255.255.255.192</code>. Vad blir wildcard-masken?</p>
+  <div class="scroll"><table>
+    <tr><th></th><th>Del 1</th><th>Del 2</th><th>Del 3</th><th>Del 4</th></tr>
+    <tr><td>255</td><td>255</td><td>255</td><td>255</td><td>255</td></tr>
+    <tr><td>minus nätmasken</td><td>255</td><td>255</td><td>255</td><td>192</td></tr>
+    <tr><td><b>= wildcard</b></td><td><b>0</b></td><td><b>0</b></td><td><b>0</b></td><td><b>63</b></td></tr>
+  </table></div>
+  <p class="big"><b>/26 → <code>0.0.0.63</code></b></p>
+  <details><summary>Räkna själv: /30 (<code>255.255.255.252</code>)</summary><p>255 − 252 = 3 → <code>0.0.0.3</code>.</p></details>
+  <details><summary>Räkna själv: /20 (<code>255.255.240.0</code>)</summary><p>255 − 240 = 15, 255 − 0 = 255 → <code>0.0.15.255</code>.</p></details>
+</section>
+
+<section class="slide">
+  <h2>Binärt på en minut</h2>
+  <p>Varje del är <b>åtta bitar</b> – åtta lampor som är av (0) eller på (1). Summan av de tända är talet.</p>
+  <div class="bitar">
+    <span class="namn">Värde</span><span class="varde">128</span><span class="varde">64</span><span class="varde">32</span><span class="varde">16</span><span class="varde">8</span><span class="varde">4</span><span class="varde">2</span><span class="varde">1</span>
+    <span class="namn">64</span><span>0</span><span>1</span><span>0</span><span>0</span><span>0</span><span>0</span><span>0</span><span>0</span>
+    <span class="namn">63</span><span>0</span><span>0</span><span>1</span><span>1</span><span>1</span><span>1</span><span>1</span><span>1</span>
+    <span class="namn">255</span><span>1</span><span>1</span><span>1</span><span>1</span><span>1</span><span>1</span><span>1</span><span>1</span>
+  </div>
+  <ul>
+    <li>64 = bara lampan med värdet 64.</li>
+    <li>63 = 32 + 16 + 8 + 4 + 2 + 1.</li>
+    <li>255 = alla åtta.</li>
+  </ul>
+  <p class="box">Regeln gäller egentligen <b>varje bit</b>. "0" och "255" var bara fallen där alla åtta bitar är likadana.</p>
+</section>
+
+<section class="slide">
+  <h2>Bit för bit</h2>
+  <p><b>Vad matchar <code>192.168.1.64 0.0.0.63</code>?</b> De tre första delarna måste vara 192.168.1. Den sista:</p>
+  <div class="bitar">
+    <span class="namn">Värde</span><span class="varde">128</span><span class="varde">64</span><span class="varde">32</span><span class="varde">16</span><span class="varde">8</span><span class="varde">4</span><span class="varde">2</span><span class="varde">1</span>
+    <span class="namn">Adress 64</span><span>0</span><span>1</span><span>0</span><span>0</span><span>0</span><span>0</span><span>0</span><span>0</span>
+    <span class="namn">Wildcard 63</span><span>0</span><span>0</span><span>1</span><span>1</span><span>1</span><span>1</span><span>1</span><span>1</span>
+    <span class="namn">Måste stämma</span><span class="lås">0</span><span class="lås">1</span><span class="fri"></span><span class="fri"></span><span class="fri"></span><span class="fri"></span><span class="fri"></span><span class="fri"></span>
+  </div>
+  <p>Två första bitarna måste vara <b>0 1</b>. De sex sista är fria. Minst <code>01 000000</code> = <b>64</b>, störst <code>01 111111</code> = <b>127</b>.</p>
+  <details><summary>Träff: <code>192.168.1.100</code>?</summary><p><b class="fungerar">Ja.</b> 100 = <code>0110 0100</code> – börjar med 0 1.</p></details>
+  <details><summary>Träff: <code>192.168.1.130</code>?</summary><p><b class="fungerarinte">Nej.</b> 130 = <code>1000 0010</code> – börjar med 1 0.</p></details>
+</section>
+
+<section class="slide">
+  <h2>Genvägen: start + wildcard = slut</h2>
+  <p class="big"><b>Sista adressen = start + wildcard</b></p>
+  <div class="scroll"><table>
+    <tr><th>Adress och wildcard</th><th>Uträkning</th><th>Matchar</th></tr>
+    <tr><td><code>192.168.1.64 0.0.0.63</code></td><td>64 + 63 = 127</td><td>.64 – .127</td></tr>
+    <tr><td><code>192.168.1.8 0.0.0.7</code></td><td>8 + 7 = 15</td><td>.8 – .15</td></tr>
+    <tr><td><code>192.168.16.0 0.0.15.255</code></td><td>16 + 15 = 31</td><td>192.168.16.0 – 192.168.31.255</td></tr>
+    <tr><td><code>10.1.4.0 0.0.3.255</code></td><td>4 + 3 = 7</td><td>10.1.4.0 – 10.1.7.255</td></tr>
+  </table></div>
+  <p class="box"><b>Wildcard + 1</b> är blockets storlek: 63 + 1 = 64 adresser.</p>
+</section>
+
+<!-- ================= NIVÅ 3 ================= -->
+
+<section class="slide sektion">
+  <p class="nr">Nivå 3</p>
+  <h2>Lite svårare</h2>
+</section>
+
+<section class="slide">
+  <h2>Åt andra hållet: från intervall till wildcard</h2>
+  <p><b>Exempel:</b> matcha 10.1.4.0 – 10.1.7.255.</p>
+  <ol>
+    <li><b>Hitta delen som ändras.</b> Tredje delen går 4 → 7. Fjärde är helt fri.</li>
+    <li><b>Räkna värdena.</b> 4, 5, 6, 7 = <b>4</b>.</li>
+    <li><b>Wildcard = antal − 1.</b> 4 − 1 = <b>3</b>.</li>
+    <li><b>Sätt ihop.</b> Före: 0. Ändrad del: 3. Fria delar: 255.</li>
+  </ol>
+  <p class="big"><b><code>10.1.4.0 0.0.3.255</code></b></p>
+  <details><summary>Prova: 172.16.32.0 – 172.16.47.255</summary><p>32–47 = 16 värden → 15. <code>172.16.32.0 0.0.15.255</code>.</p></details>
+  <details><summary>Prova: 192.168.5.16 – 192.168.5.23</summary><p>16–23 = 8 värden → 7. <code>192.168.5.16 0.0.0.7</code>.</p></details>
+</section>
+
+<section class="slide">
+  <h2>Startadressen måste ligga rätt</h2>
+  <p>Blocket är alltid 1, 2, 4, 8, 16, 32, 64, 128 eller 256 stort – och börjar på en <b>multipel av sin storlek</b>.</p>
+  <div class="scroll"><table>
+    <tr><th>Blockstorlek</th><th>Wildcard</th><th>Får börja på</th></tr>
+    <tr><td>4</td><td>3</td><td>0, 4, 8, 12, 16 …</td></tr>
+    <tr><td>8</td><td>7</td><td>0, 8, 16, 24, 32 …</td></tr>
+    <tr><td>16</td><td>15</td><td>0, 16, 32, 48, 64 …</td></tr>
+    <tr><td>64</td><td>63</td><td>0, 64, 128, 192</td></tr>
+  </table></div>
+  <details><summary>Vad händer med <code>192.168.1.70 0.0.0.63</code>?</summary><p>70 ligger inte på en 64-gräns. Routern nollställer de fria bitarna och gör om raden till <code>192.168.1.64 0.0.0.63</code>. Du får 64–127, inte 70–133.</p></details>
+</section>
+
+<section class="slide">
+  <h2>När det inte går på en rad</h2>
+  <p>Matcha <b>192.168.1.10 – 192.168.1.20</b>? 11 adresser – ingen tvåpotens. Dela upp i block som börjar rätt:</p>
+  <div class="tva-kol lika">
+    <div class="scroll"><table>
+      <tr><th>Block</th><th>Storlek</th><th>Wildcard</th></tr>
+      <tr><td>10–11</td><td>2</td><td><code>0.0.0.1</code></td></tr>
+      <tr><td>12–15</td><td>4</td><td><code>0.0.0.3</code></td></tr>
+      <tr><td>16–19</td><td>4</td><td><code>0.0.0.3</code></td></tr>
+      <tr><td>20</td><td>1</td><td><code>host</code></td></tr>
+    </table></div>
+    <pre><code>ip access-list standard UTVALDA
+ permit 192.168.1.10 0.0.0.1
+ permit 192.168.1.12 0.0.0.3
+ permit 192.168.1.16 0.0.0.3
+ permit host 192.168.1.20</code></pre>
+  </div>
+  <p class="box">Ännu enklare: planera adresserna så att grupper hamnar i jämna block från början.</p>
+</section>
+
+<section class="slide">
+  <h2>De tre vanligaste felen</h2>
+  <div class="scroll"><table>
+    <tr><th>Fel</th><th>Exempel</th><th>Vad som händer</th></tr>
+    <tr><td><b>Nätmask i stället för wildcard</b></td><td><code>192.168.1.0 255.255.255.0</code></td><td>Matchar alla adresser som slutar på .0 – inte nätet.</td></tr>
+    <tr><td><b>Startadressen på fel plats</b></td><td><code>192.168.1.70 0.0.0.63</code></td><td>Routern gör om den till .64.</td></tr>
+    <tr><td><b>Fel antal</b></td><td><code>192.168.1.0 0.0.0.64</code></td><td>Rätt för 64 adresser är <code>0.0.0.63</code>.</td></tr>
+  </table></div>
+  <details><summary>Varför matchar <code>192.168.1.0 255.255.255.0</code> "allt som slutar på .0"?</summary><p>255 i de tre första delarna = strunta i. 0 i den sista = måste stämma – och vara 0, som i adressen.</p></details>
+</section>
+
+<section class="slide">
+  <h2>Kuriosa: masker med hål</h2>
+  <p>Bitarna behöver tekniskt inte ligga i följd. <code>192.168.1.0 0.0.0.254</code>:</p>
+  <div class="bitar">
+    <span class="namn">Värde</span><span class="varde">128</span><span class="varde">64</span><span class="varde">32</span><span class="varde">16</span><span class="varde">8</span><span class="varde">4</span><span class="varde">2</span><span class="varde">1</span>
+    <span class="namn">Wildcard 254</span><span>1</span><span>1</span><span>1</span><span>1</span><span>1</span><span>1</span><span>1</span><span>0</span>
+    <span class="namn">Måste stämma</span><span class="fri"></span><span class="fri"></span><span class="fri"></span><span class="fri"></span><span class="fri"></span><span class="fri"></span><span class="fri"></span><span class="lås">0</span>
+  </div>
+  <p>Bara sista biten måste vara 0 – det betyder <b>alla jämna adresser</b>.</p>
+  <p class="box">En kuriositet. Håll dig till masker som motsvarar ett prefix.</p>
+</section>
+
+<!-- ================= ÖVA ================= -->
+
+<section class="slide">
+  <h2>Träna</h2>
+  <div class="raknare trana">
+    <div class="val" id="tr-val" role="group" aria-label="Typ av fråga">
+      <button type="button" data-typ="hela" aria-pressed="true">Nivå 1: hela delar</button>
+      <button type="button" data-typ="prefix" aria-pressed="false">Nivå 2: prefix → wildcard</button>
+      <button type="button" data-typ="slut" aria-pressed="false">Nivå 2: sista adressen</button>
+      <button type="button" data-typ="intervall" aria-pressed="false">Nivå 3: intervall → wildcard</button>
+    </div>
+    <p class="fraga" id="tr-fraga"></p>
+    <form class="rad" id="tr-form">
+      <label for="tr-svar" class="dold">Ditt svar</label>
+      <input id="tr-svar" autocomplete="off" spellcheck="false" placeholder="t.ex. 0.0.0.255">
+      <button type="submit">Kontrollera</button>
+      <button type="button" id="tr-ny">Ny fråga</button>
+      <span class="poang" id="tr-poang"></span>
+    </form>
+    <div id="tr-resultat" aria-live="polite"></div>
+  </div>
+  <p class="liten">Fler att kontrollera? Använd <a href="index.html#del7">wildcard-räknaren</a> på lektionssidan.</p>
+</section>
+
+<section class="slide">
+  <h2>Kom ihåg</h2>
+  <ul>
+    <li><b>0 = måste stämma, 1 = strunta i.</b></li>
+    <li>Wildcard = <b>255 minus</b> nätmasken.</li>
+    <li><code>host</code> = <code>0.0.0.0</code>, <code>any</code> = <code>255.255.255.255</code>.</li>
+    <li>Sista adressen = <b>start + wildcard</b>.</li>
+    <li>Wildcard = <b>antal − 1</b>, och blocket börjar på en multipel av sin storlek.</li>
+  </ul>
+  <p class="big"><b>0 = måste stämma. 1 = strunta i.</b></p>
+</section>
+
+</div>
+
+<div class="controls">
+  <button id="prev" type="button">← Föregående</button>
+  <span class="counter" id="counter"></span>
+  <button id="next" type="button">Nästa →</button>
+</div>
+<p class="hint">Piltangenterna byter bild · <button id="fs" type="button" style="font:inherit;background:none;border:0;color:var(--accent);cursor:pointer;padding:0">Helskärm (F)</button></p>
+
+</main>
+
+<script src="ios.js"></script>
+<script src="trana.js"></script>
+<script type="module" src="bildspel.js"></script>
+</body>
+</html>
