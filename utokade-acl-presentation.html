@@ -1,0 +1,528 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Presentation Utökade ACL:er</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  /* Bildspel: en bild i taget, stor text */
+  .slides { min-height: 60vh; display: flex; flex-direction: column; justify-content: center; }
+  .slide { display: block; margin-bottom: 48px; font-size: 1.25rem; }
+  .slides.ready .slide { display: none; margin: 0; }
+  .slides.ready .slide.active { display: block; }
+  .slide table { font-size: 1rem; }
+  .slide ol, .slide ul { margin-block: 6px; }
+  .slide .scroll { margin-block: 12px; }
+  .slide h1 { font-size: clamp(2.2rem, 7vw, 3.6rem); margin: 0 0 8px; }
+  .slide h2 { margin-top: 0; font-size: clamp(1.6rem, 4.5vw, 2.2rem); }
+  .slide pre { font-size: clamp(14px, 2vw, 18px); }
+  .slide .tva-kol { grid-template-columns: 1fr 1.15fr; align-items: start; }
+  .slide .tva-kol.lika { grid-template-columns: 1fr 1fr; }
+  .slide .tva-kol p { margin-top: 0; }
+  .slide .mermaid svg { max-height: 46vh; }
+  .slide details { font-size: 1.05rem; }
+  .slide .bildrubrik { font-size: 1.3rem; margin: 0 0 8px; }
+  .slide .liten { font-size: 1rem; color: var(--muted); }
+  @media (max-width: 760px) { .slide .tva-kol, .slide .tva-kol.lika { grid-template-columns: 1fr; } }
+  .slide.sektion { text-align: center; padding-block: 8vh; }
+  .slide.sektion .nr { color: var(--accent); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; font-size: 1rem; }
+  .slide.sektion h2 { border: 0; font-size: clamp(2rem, 6vw, 3rem); margin: 8px 0; }
+  .big { font-size: clamp(1.4rem, 4vw, 2rem); text-align: center; }
+  .controls { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-top: 1px solid var(--line); padding-top: 12px; margin-top: 24px; }
+  .controls button { font: inherit; font-weight: 600; background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 8px 16px; cursor: pointer; }
+  .controls button:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+  .controls button:disabled { opacity: .4; cursor: default; }
+  .counter { color: var(--muted); font-variant-numeric: tabular-nums; }
+  .hint { color: var(--muted); font-size: .9rem; text-align: center; }
+  :fullscreen main { max-width: 1100px; }
+  :fullscreen { background: var(--bg); overflow: auto; }
+  #show:fullscreen { padding-inline: max(16px, calc((100% - 1100px) / 2)); }
+  /* Fördjupningar: simulatorn i två kolumner och nivåmärken */
+  .slide .sim-yta { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+  .slide .sim-yta { font-size: 1rem; }
+  .slide .sim-yta textarea { min-height: 170px; font-size: 13px; white-space: pre; overflow-x: auto; }
+  .slide .sim-yta h3 { margin: 10px 0 4px; }
+  .slide .sim-yta .falt { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .slide .sim-yta .snabb button { font-size: .8rem; padding: 4px 8px; min-height: 30px; }
+  .slide .sim-yta table { font-size: .85rem; }
+  @media (max-width: 860px) { .slide .sim-yta { grid-template-columns: 1fr; } }
+  .slide .niva { font-size: .9rem; }
+  .slide .oktettrad { margin-top: 8px; }
+  .slide .bitar { max-width: 760px; }
+</style>
+</head>
+<body>
+<header class="sidhuvud">SN26 Lektionsmaterial</header>
+<nav class="kurser"><a href="index.html" aria-current="true">Routing och Switching Bas</a></nav>
+<nav class="veckor"><a href="index.html" aria-current="true">Föreläsning 6 – Accesslistor</a></nav>
+<nav class="undermeny"><a href="accesslistor-presentation.html">Presentation Accesslistor</a><a href="index.html">Accesslistor</a><a href="vlan-routing-presentation.html">Presentation VLAN-routing</a><a href="utokade-acl-presentation.html" aria-current="page">Presentation Utökade ACL:er</a><a href="wildcard-presentation.html">Presentation Wildcard-masker</a><a href="exempel-utokade-acl.html">Exempel Utökade ACL:er</a><a href="acl-visuellt.html">ACL visuellt</a></nav>
+<main id="show">
+
+<div class="slides">
+
+<section class="slide">
+  <h1>Utökade ACL:er</h1>
+  <p class="lead">För dig som är ny: från din första rad till listor som hanterar returtrafik.</p>
+  <p>Varje nivå bygger på den förra – och sist får du öva i en paketsimulator.</p>
+</section>
+
+<section class="slide">
+  <h2>Innehåll</h2>
+  <div class="tva-kol lika">
+    <div>
+      <p><b>Nivå 1 – Grunderna</b></p>
+      <ul><li>Varför utökad?</li><li>Vad routern ser i ett paket</li><li>En rad, bit för bit</li><li>Protokoll och portar</li><li>Din första lista</li></ul>
+      <p><b>Nivå 2 – Listor som fungerar</b></p>
+      <ul><li>Portoperatorer</li><li>Källport eller destinationsport?</li><li>Ordningen</li><li>ICMP</li><li>Redigera en lista</li></ul>
+    </div>
+    <div>
+      <p><b>Nivå 3 – Fördjupning</b></p>
+      <ul><li>Returtrafik och <code>established</code></li><li>Trafik till routern själv</li><li><code>log</code> och felsökning</li></ul>
+      <p><b>Öva</b></p>
+      <ul><li>Paketsimulator</li><li>Fyra övningar</li><li>Checklista</li></ul>
+    </div>
+  </div>
+</section>
+
+<!-- ================= NIVÅ 1 ================= -->
+
+<section class="slide sektion">
+  <p class="nr">Nivå 1</p>
+  <h2>Grunderna</h2>
+</section>
+
+<section class="slide">
+  <h2>Varför utökad?</h2>
+  <p>Standard frågar <i>vem skickar?</i> Utökad frågar <i>vem skickar, till vem, och vilken tjänst?</i></p>
+  <div class="scroll"><table>
+    <tr><th>Kan matcha på</th><th>Standard</th><th>Utökad</th></tr>
+    <tr><td>Källadress</td><td class="fungerar"><b>Ja</b></td><td class="fungerar"><b>Ja</b></td></tr>
+    <tr><td>Destinationsadress</td><td class="fungerarinte">Nej</td><td class="fungerar"><b>Ja</b></td></tr>
+    <tr><td>Protokoll (tcp, udp, icmp …)</td><td class="fungerarinte">Nej</td><td class="fungerar"><b>Ja</b></td></tr>
+    <tr><td>Portar (tjänst)</td><td class="fungerarinte">Nej</td><td class="fungerar"><b>Ja</b></td></tr>
+    <tr><td>Nummer</td><td>1–99, 1300–1999</td><td>100–199, 2000–2699</td></tr>
+  </table></div>
+  <p class="box">Standard: <i>"inget från gästnätet"</i>.<br>Utökad: <i>"inget från gästnätet till servern – utom webb"</i>.</p>
+</section>
+
+<section class="slide">
+  <h2>Vad routern ser i ett paket</h2>
+  <p>En ACL kan bara matcha på det routern ser: <b>huvudena</b> – inte innehållet.</p>
+  <div class="paket">
+    <div><p class="rubrik">IP-huvud</p><div class="falt"><span>Protokoll</span><span>Källadress</span><span>Destinationsadress</span></div></div>
+    <div><p class="rubrik">TCP/UDP-huvud</p><div class="falt"><span>Källport</span><span>Destinationsport</span><span>Flaggor (TCP)</span></div></div>
+    <div class="data"><p class="rubrik">Data</p><div class="falt"><span>Syns inte för ACL:en</span></div></div>
+  </div>
+  <ul>
+    <li><b>Adresserna</b> säger vilka datorer som pratar.</li>
+    <li><b>Protokollet</b> säger vad som ligger ovanpå IP – TCP, UDP eller ICMP.</li>
+    <li><b>Portarna</b> säger vilken tjänst det gäller – 443 är HTTPS, 22 är SSH.</li>
+  </ul>
+  <p class="box">Användarnamn, webbadresser och filinnehåll syns <b>inte</b>.</p>
+</section>
+
+<section class="slide">
+  <h2>En rad, bit för bit</h2>
+  <p>Varje rad följer samma mönster. Läs från vänster till höger:</p>
+  <div class="anatomi">
+    <span class="del"><code style="color:#4ec9b0">permit</code><small>1. Åtgärd</small></span>
+    <span class="del"><code style="color:#d8a0df">tcp</code><small>2. Protokoll</small></span>
+    <span class="del"><code style="color:#b5cea8">192.168.10.0 0.0.0.255</code><small>3. Källa</small></span>
+    <span class="del tom"><code>(källport)</code><small>4. Källport<br>oftast tom</small></span>
+    <span class="del"><code style="color:#b5cea8">host 10.0.0.10</code><small>5. Destination</small></span>
+    <span class="del"><code style="color:#d8a0df">eq 443</code><small>6. Destinationsport</small></span>
+  </div>
+  <p>Läs högt: <i>"Tillåt TCP från hela nätet 192.168.10.0/24 till maskinen 10.0.0.10 på port 443."</i></p>
+  <p class="box"><b>Både källa och destination</b> måste alltid stå med. Bryr du dig inte om en av dem, skriv <code>any</code>.</p>
+</section>
+
+<section class="slide">
+  <h2>Protokollen</h2>
+  <div class="scroll"><table>
+    <tr><th>Protokoll</th><th>Matchar</th><th>Portar?</th><th>Exempel</th></tr>
+    <tr><td><code>ip</code></td><td><b>All</b> IP-trafik</td><td>Nej</td><td><code>deny ip any any</code></td></tr>
+    <tr><td><code>tcp</code></td><td>Webb, SSH, e-post …</td><td>Ja</td><td><code>permit tcp any any eq 443</code></td></tr>
+    <tr><td><code>udp</code></td><td>DNS, DHCP, NTP …</td><td>Ja</td><td><code>permit udp any any eq 53</code></td></tr>
+    <tr><td><code>icmp</code></td><td>Ping, traceroute, felmeddelanden</td><td>Nej – men typer</td><td><code>permit icmp any any echo</code></td></tr>
+  </table></div>
+  <p class="big"><b><code>ip</code> = allt</b></p>
+  <details><summary>Matchar <code>deny tcp any any</code> en ping?</summary><p>Nej. Ping är ICMP, inte TCP. Raden hoppas över och nästa rad prövas.</p></details>
+</section>
+
+<section class="slide">
+  <h2>Vanliga portar</h2>
+  <div class="scroll"><table>
+    <tr><th>Tjänst</th><th>Protokoll</th><th>Port</th><th>Namn i IOS</th></tr>
+    <tr><td>SSH</td><td>tcp</td><td>22</td><td>–</td></tr>
+    <tr><td>Telnet</td><td>tcp</td><td>23</td><td><code>telnet</code></td></tr>
+    <tr><td>DNS</td><td>udp (och tcp)</td><td>53</td><td><code>domain</code></td></tr>
+    <tr><td>DHCP</td><td>udp</td><td>67 server, 68 klient</td><td><code>bootps</code>, <code>bootpc</code></td></tr>
+    <tr><td>HTTP</td><td>tcp</td><td>80</td><td><code>www</code></td></tr>
+    <tr><td>NTP</td><td>udp</td><td>123</td><td><code>ntp</code></td></tr>
+    <tr><td>HTTPS</td><td>tcp</td><td>443</td><td>–</td></tr>
+    <tr><td>RDP</td><td>tcp</td><td>3389</td><td>–</td></tr>
+  </table></div>
+  <p class="box">Skriv siffran om du är osäker. Routern visar ofta namnet ändå – <code>eq 80</code> blir <code>eq www</code>.</p>
+</section>
+
+<section class="slide">
+  <h2>Din första lista – 1. Formulera i ord</h2>
+  <p class="box"><b>Uppgift:</b> LAN A (192.168.10.0/24) ska nå webbservern 10.0.0.10 med HTTPS, men inget annat på servern. Allt annat ska fungera som förut.</p>
+  <p>Vem? Till vad? Vilken tjänst? Vad händer med resten?</p>
+  <div class="scroll"><table>
+    <tr><th>Från</th><th>Till</th><th>Tjänst</th><th>Beslut</th></tr>
+    <tr><td>LAN A</td><td>10.0.0.10</td><td>HTTPS</td><td class="fungerar"><b>Tillåt</b></td></tr>
+    <tr><td>LAN A</td><td>10.0.0.10</td><td>allt annat</td><td class="fungerarinte"><b>Neka</b></td></tr>
+    <tr><td>LAN A</td><td>allt annat</td><td>allt</td><td class="fungerar"><b>Tillåt</b></td></tr>
+  </table></div>
+  <p>Tabellen blir listan – rad för rad, i samma ordning.</p>
+</section>
+
+<section class="slide">
+  <h2>Din första lista – 2. Skriv raderna</h2>
+  <p><b>Specifik först</b>, och glöm inte resten:</p>
+  <pre><code>ip access-list extended LAN-A-IN
+ remark HTTPS till webbservern
+ permit tcp 192.168.10.0 0.0.0.255 host 10.0.0.10 eq 443
+ remark Inget annat till webbservern
+ deny ip 192.168.10.0 0.0.0.255 host 10.0.0.10
+ remark Allt annat som förut
+ permit ip 192.168.10.0 0.0.0.255 any</code></pre>
+  <p class="box">Utan sista raden stoppar den osynliga <code>deny any</code> allt annat från LAN A – även internet.</p>
+</section>
+
+<section class="slide">
+  <h2>Din första lista – 3. Placera och testa</h2>
+  <p>En utökad lista placeras <b>nära källan</b>: in på gränssnittet mot LAN A.</p>
+  <pre><code>interface GigabitEthernet0/0
+ ip access-group LAN-A-IN in</code></pre>
+  <p>Testa – öppna webbsidan, pinga servern – och läs räknarna:</p>
+  <pre><code>R1# clear access-list counters
+R1# show access-lists LAN-A-IN</code></pre>
+  <p class="big"><b>Formulera – skriv specifikt först – glöm inte resten – placera – testa.</b></p>
+</section>
+
+<!-- ================= NIVÅ 2 ================= -->
+
+<section class="slide sektion">
+  <p class="nr">Nivå 2</p>
+  <h2>Listor som fungerar</h2>
+</section>
+
+<section class="slide">
+  <h2>Portoperatorer</h2>
+  <div class="scroll"><table>
+    <tr><th>Operator</th><th>Betyder</th><th>Exempel</th><th>Matchar</th></tr>
+    <tr><td><code>eq</code></td><td>lika med</td><td><code>eq 443</code></td><td>bara 443</td></tr>
+    <tr><td><code>neq</code></td><td>inte lika med</td><td><code>neq 23</code></td><td>allt utom 23</td></tr>
+    <tr><td><code>gt</code></td><td>större än</td><td><code>gt 1023</code></td><td>1024–65535</td></tr>
+    <tr><td><code>lt</code></td><td>mindre än</td><td><code>lt 1024</code></td><td>0–1023</td></tr>
+    <tr><td><code>range</code></td><td>från och med – till och med</td><td><code>range 20 21</code></td><td>20 och 21</td></tr>
+  </table></div>
+  <p>Två tjänster till samma mål? Tydligast med två rader:</p>
+  <pre><code>permit tcp 192.168.10.0 0.0.0.255 any eq 80
+permit tcp 192.168.10.0 0.0.0.255 any eq 443</code></pre>
+</section>
+
+<section class="slide">
+  <h2>Källport eller destinationsport?</h2>
+  <p>Datorn skickar till serverns <b>kända port</b>. Den egna porten är en slumpad hög port.</p>
+  <div class="scroll"><table>
+    <tr><th>Paket</th><th>Källa</th><th>Källport</th><th>Destination</th><th>Dest.port</th></tr>
+    <tr><td>Frågan</td><td>192.168.10.25</td><td>51000</td><td>10.0.0.10</td><td><b>443</b></td></tr>
+    <tr><td>Svaret</td><td>10.0.0.10</td><td><b>443</b></td><td>192.168.10.25</td><td>51000</td></tr>
+  </table></div>
+  <div class="tva-kol lika">
+    <div>
+      <p class="bildrubrik fungerar"><b>Rätt</b></p>
+      <pre><code>permit tcp any host 10.0.0.10 eq 443</code></pre>
+    </div>
+    <div>
+      <p class="bildrubrik fungerarinte"><b>Fel – källport 443</b></p>
+      <pre><code>permit tcp any eq 443 host 10.0.0.10</code></pre>
+    </div>
+  </div>
+  <p class="box">Porten hör till adressen den står efter. Matcha nästan alltid <b>destinationsporten</b>.</p>
+</section>
+
+<section class="slide">
+  <h2>Ordningen – när en rad aldrig träffar</h2>
+  <div class="tva-kol lika">
+    <div>
+      <p class="bildrubrik fungerarinte"><b>Telnet släpps igenom</b></p>
+      <pre><code>permit ip 192.168.10.0 0.0.0.255 any
+deny tcp 192.168.10.0 0.0.0.255 any eq 23</code></pre>
+      <p>Telnet är IP-trafik och träffar redan första raden.</p>
+    </div>
+    <div>
+      <p class="bildrubrik fungerar"><b>Telnet stoppas</b></p>
+      <pre><code>deny tcp 192.168.10.0 0.0.0.255 any eq 23
+permit ip 192.168.10.0 0.0.0.255 any</code></pre>
+      <p>Den smala raden först, den breda sist.</p>
+    </div>
+  </div>
+  <p class="box">Fråga för varje rad: <i>"Finns det en rad ovanför som redan fångar allt den här raden matchar?"</i></p>
+</section>
+
+<section class="slide">
+  <h2>ICMP: inte allt eller inget</h2>
+  <div class="scroll"><table>
+    <tr><th>Nyckelord</th><th>Typ</th><th>Används till</th></tr>
+    <tr><td><code>echo</code></td><td>8</td><td>Ping-frågan</td></tr>
+    <tr><td><code>echo-reply</code></td><td>0</td><td>Svaret på ping</td></tr>
+    <tr><td><code>unreachable</code></td><td>3</td><td>"Kommer inte fram" – också för att hitta rätt paketstorlek</td></tr>
+    <tr><td><code>time-exceeded</code></td><td>11</td><td>TTL tog slut – det traceroute bygger på</td></tr>
+  </table></div>
+  <p>Ett nät som inte ska kunna <i>starta</i> ping men ändå <i>svara</i>:</p>
+  <pre><code>deny icmp 10.0.0.0 0.0.0.255 192.168.10.0 0.0.0.255 echo
+permit ip any any</code></pre>
+  <p class="box">Neka inte <b>all</b> ICMP utan att tänka efter – traceroute och felsökning slutar fungera.</p>
+</section>
+
+<section class="slide">
+  <h2>Redigera en namngiven lista</h2>
+  <pre><code>R1# show access-lists LAN-A-IN
+Extended IP access list LAN-A-IN
+    10 permit tcp 192.168.10.0 0.0.0.255 host 10.0.0.10 eq 443
+    20 deny ip 192.168.10.0 0.0.0.255 host 10.0.0.10
+    30 permit ip 192.168.10.0 0.0.0.255 any</code></pre>
+  <div class="tva-kol lika">
+    <div>
+      <p class="bildrubrik"><b>Stoppa in rad 15</b></p>
+      <pre><code>R1(config)# ip access-list extended LAN-A-IN
+R1(config-ext-nacl)# 15 permit icmp 192.168.10.0 0.0.0.255 host 10.0.0.10 echo</code></pre>
+    </div>
+    <div>
+      <p class="bildrubrik"><b>Ta bort och numrera om</b></p>
+      <pre><code>R1(config-ext-nacl)# no 15
+R1(config)# ip access-list resequence LAN-A-IN 10 10</code></pre>
+    </div>
+  </div>
+  <p class="box">En rad utan nummer hamnar <b>sist</b> – efter <code>permit ip any any</code>.</p>
+</section>
+
+<!-- ================= NIVÅ 3 ================= -->
+
+<section class="slide sektion">
+  <p class="nr">Nivå 3</p>
+  <h2>Fördjupning</h2>
+</section>
+
+<section class="slide">
+  <h2>Returtrafik – problemet</h2>
+  <p>En ACL är <b>tillståndslös</b>. Varje paket prövas för sig – listan minns inga sessioner.</p>
+  <p class="box"><b>Mål:</b> servernätet ska inte kunna <i>starta</i> TCP-sessioner mot LAN A. Men när LAN A öppnar en webbsida på servern måste <i>svaret</i> komma fram.</p>
+  <p>Svaret är också TCP från servernätet till LAN A. Hur skiljer man det från en ny session?</p>
+  <div class="scroll"><table>
+    <tr><th>Paket i en TCP-session</th><th>Flaggor</th></tr>
+    <tr><td>Det allra första paketet</td><td><b>SYN</b></td></tr>
+    <tr><td>Alla paket efter det</td><td><b>ACK</b> satt</td></tr>
+  </table></div>
+</section>
+
+<section class="slide">
+  <h2>Returtrafik – established</h2>
+  <p><code>established</code> matchar TCP-paket där <b>ACK eller RST</b> är satt.</p>
+  <pre><code>ip access-list extended SERVER-IN
+ permit tcp 10.0.0.0 0.0.0.255 192.168.10.0 0.0.0.255 established
+ deny tcp 10.0.0.0 0.0.0.255 192.168.10.0 0.0.0.255
+ permit ip any any
+!
+interface GigabitEthernet0/2
+ ip access-group SERVER-IN in</code></pre>
+  <div class="scroll"><table>
+    <tr><th>Från servernätet till LAN A</th><th>Flaggor</th><th>Träffar</th></tr>
+    <tr><td>Svar på LAN A:s webbsession</td><td>ACK</td><td>Rad 1 – <b class="fungerar">permit</b></td></tr>
+    <tr><td>Servern försöker öppna en session</td><td>SYN</td><td>Rad 2 – <b class="fungerarinte">deny</b></td></tr>
+  </table></div>
+  <details><summary>Begränsningarna</summary><p>Fungerar bara för TCP. Routern kollar bara flaggan – ett påhittat paket med ACK släpps igenom. Riktig tillståndshantering kommer nästa pass med reflexiva ACL:er.</p></details>
+</section>
+
+<section class="slide">
+  <h2>Trafik till routern själv</h2>
+  <p>En lista <b>in</b> prövar <i>alla</i> paket som kommer in – även de som ska till routern.</p>
+  <div class="scroll"><table>
+    <tr><th>Trafik till routern</th><th>Om den stoppas</th><th>Rad som släpper igenom</th></tr>
+    <tr><td>OSPF</td><td>Grannskapet faller</td><td><code>permit ospf any any</code></td></tr>
+    <tr><td>DHCP</td><td>Klienterna får ingen adress</td><td><code>permit udp any any eq bootps</code></td></tr>
+    <tr><td>Ping till gatewayen</td><td>Förvirrande felsökning</td><td><code>permit icmp any host &lt;gateway&gt; echo</code></td></tr>
+    <tr><td>SSH till routern</td><td>Du låser ute dig själv</td><td><code>permit tcp &lt;adminnät&gt; host &lt;router&gt; eq 22</code></td></tr>
+  </table></div>
+  <p class="box">Slutar listan med <code>deny ip any any</code>? Lägg routerns egen trafik <b>först</b>.</p>
+</section>
+
+<section class="slide">
+  <h2>log och felsökning</h2>
+  <pre><code>deny ip any any log</code></pre>
+  <ol>
+    <li><b>Sitter listan där du tror?</b> <code>show ip interface GigabitEthernet0/0</code></li>
+    <li><b>Nollställ:</b> <code>clear access-list counters</code></li>
+    <li><b>Testa</b> – en ping, en webbsida.</li>
+    <li><b>Läs räknarna:</b> <code>show access-lists</code> – vilken rad räknade upp?</li>
+    <li><b>Ingen rad räknade?</b> Fel gränssnitt eller fel riktning.</li>
+  </ol>
+  <pre><code>R1# show ip interface GigabitEthernet0/0 | include access list
+  Outgoing access list is not set
+  Inbound  access list is LAN-A-IN</code></pre>
+  <p class="liten">Använd <code>log</code> sparsamt – det belastar routern.</p>
+</section>
+
+<!-- ================= ÖVA ================= -->
+
+<section class="slide sektion">
+  <p class="nr">Öva</p>
+  <h2>Simulator och övningar</h2>
+</section>
+
+<section class="slide">
+  <h2>Nätet i övningarna</h2>
+<pre class="mermaid">
+flowchart LR
+    A["LAN A, personal<br/>192.168.10.0/24"] ---|Gi0/0| R1((R1))
+    B["LAN B, gäster<br/>192.168.20.0/24"] ---|Gi0/1| R1
+    R1 ---|Gi0/2| S["Servernät 10.0.0.0/24<br/>webb 10.0.0.10<br/>DNS 10.0.0.53"]
+    R1 ---|Gi0/3| I[Internet]
+</pre>
+  <p class="liten">Adresserna är påhittade exempel. Skriv listan själv först – öppna sedan lösningen och ladda den i simulatorn.</p>
+</section>
+
+<section class="slide">
+  <h2>Paketsimulator</h2>
+  <div class="raknare sim sim-yta" id="sim">
+    <div>
+      <h3>Listan</h3>
+      <label for="sim-lista" class="dold">Accesslistan</label>
+      <textarea id="sim-lista" spellcheck="false" autocomplete="off"></textarea>
+      <h3>Paketet</h3>
+      <div class="snabb" id="sim-snabb"></div>
+      <div class="falt">
+        <div><label for="sim-proto">Protokoll</label><select id="sim-proto"><option>tcp</option><option>udp</option><option>icmp</option></select></div>
+        <div><label for="sim-src">Källadress</label><input id="sim-src" spellcheck="false" autocomplete="off"></div>
+        <div class="portfalt"><label for="sim-sport">Källport</label><input id="sim-sport" inputmode="numeric" autocomplete="off"></div>
+        <div class="icmpfalt"><label for="sim-icmp">ICMP-typ</label><select id="sim-icmp"><option>echo</option><option>echo-reply</option><option>unreachable</option><option>time-exceeded</option></select></div>
+        <div><label for="sim-dst">Destinationsadress</label><input id="sim-dst" spellcheck="false" autocomplete="off"></div>
+        <div class="portfalt"><label for="sim-dport">Destinationsport</label><input id="sim-dport" inputmode="numeric" autocomplete="off"></div>
+        <div class="tcpfalt"><label class="kryss"><input type="checkbox" id="sim-ack"> ACK satt</label></div>
+      </div>
+    </div>
+    <div>
+      <h3>Resultat</h3>
+      <div id="sim-svar" aria-live="polite"></div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h2>Övning 1 <span class="niva">Nivå 1</span></h2>
+  <p class="big">LAN A ska nå webbservern 10.0.0.10 med <b>SSH</b>, men inget annat i servernätet. Allt annat från LAN A som förut.</p>
+  <details><summary>Lösningsförslag</summary>
+<pre id="ovn1"><code>ip access-list extended LAN-A-IN
+ remark SSH till webbservern
+ permit tcp 192.168.10.0 0.0.0.255 host 10.0.0.10 eq 22
+ remark Inget annat till servernätet
+ deny ip 192.168.10.0 0.0.0.255 10.0.0.0 0.0.0.255
+ remark Allt annat som förut
+ permit ip 192.168.10.0 0.0.0.255 any
+!
+interface GigabitEthernet0/0
+ ip access-group LAN-A-IN in</code></pre>
+  <button class="ladda" type="button" data-lista="ovn1" data-paket="ssh">Ladda i simulatorn</button>
+  </details>
+</section>
+
+<section class="slide">
+  <h2>Övning 2 <span class="niva">Nivå 2</span></h2>
+  <p>Gästnätet (LAN B) får bara:</p>
+  <ul><li>DNS-frågor till 10.0.0.53,</li><li>webb (HTTP och HTTPS) ut på internet,</li><li>DHCP från routern.</li></ul>
+  <p>Inget annat i servernätet, och inget annat alls.</p>
+  <details><summary>Ledtråd</summary><p>DNS-frågor går med <b>UDP</b> till port 53. DHCP går till routern själv. Och webb "på internet" är inte webb till servernätet – vilken ordning behöver raderna?</p></details>
+  <details><summary>Lösningsförslag</summary>
+<pre id="ovn2"><code>ip access-list extended GAST-IN
+ remark DHCP till routern
+ permit udp any any eq bootps
+ remark DNS till DNS-servern
+ permit udp 192.168.20.0 0.0.0.255 host 10.0.0.53 eq 53
+ remark Inget annat till servernätet
+ deny ip 192.168.20.0 0.0.0.255 10.0.0.0 0.0.0.255
+ remark Webb ut på internet
+ permit tcp 192.168.20.0 0.0.0.255 any eq 80
+ permit tcp 192.168.20.0 0.0.0.255 any eq 443
+ deny ip any any log
+!
+interface GigabitEthernet0/1
+ ip access-group GAST-IN in</code></pre>
+  <p class="liten">Deny mot servernätet måste stå före webbraderna. Gästerna når fortfarande webb i LAN A – vill du stoppa det behövs en rad till.</p>
+  <button class="ladda" type="button" data-lista="ovn2" data-paket="dns">Ladda i simulatorn</button>
+  </details>
+</section>
+
+<section class="slide">
+  <h2>Övning 3 <span class="niva">Nivå 2</span></h2>
+  <p class="big">LAN A ska kunna pinga servernätet. Servernätet ska <b>inte</b> kunna pinga LAN A. All annan trafik ska fungera.</p>
+  <p>Var sätter du listan?</p>
+  <details><summary>Lösningsförslag</summary>
+<pre id="ovn3"><code>ip access-list extended SERVER-IN
+ remark Servernätet får inte starta ping mot LAN A
+ deny icmp 10.0.0.0 0.0.0.255 192.168.10.0 0.0.0.255 echo
+ permit ip any any
+!
+interface GigabitEthernet0/2
+ ip access-group SERVER-IN in</code></pre>
+  <p class="liten">Bara <code>echo</code> nekas – svaren (<code>echo-reply</code>) på LAN A:s ping släpps igenom.</p>
+  <button class="ladda" type="button" data-lista="ovn3" data-paket="echo">Ladda i simulatorn</button>
+  </details>
+</section>
+
+<section class="slide">
+  <h2>Övning 4 <span class="niva">Nivå 3</span></h2>
+  <p class="big">Bygg vidare på övning 3: servernätet får inte heller starta <b>TCP-sessioner</b> mot LAN A – men svaren på LAN A:s sessioner ska fram.</p>
+  <details><summary>Ledtråd</summary><p>Vad skiljer ett svar från ett första paket?</p></details>
+  <details><summary>Lösningsförslag</summary>
+<pre id="ovn4"><code>ip access-list extended SERVER-IN
+ remark Svar på sessioner som LAN A har startat
+ permit tcp 10.0.0.0 0.0.0.255 192.168.10.0 0.0.0.255 established
+ remark Nya TCP-sessioner mot LAN A
+ deny tcp 10.0.0.0 0.0.0.255 192.168.10.0 0.0.0.255
+ remark Servernätet får inte starta ping mot LAN A
+ deny icmp 10.0.0.0 0.0.0.255 192.168.10.0 0.0.0.255 echo
+ permit ip any any
+!
+interface GigabitEthernet0/2
+ ip access-group SERVER-IN in</code></pre>
+  <p class="liten">Testa samma paket med och utan ACK i simulatorn.</p>
+  <button class="ladda" type="button" data-lista="ovn4" data-paket="svar">Ladda i simulatorn</button>
+  </details>
+</section>
+
+<section class="slide">
+  <h2>Checklista innan du applicerar</h2>
+  <ol>
+    <li>Har jag formulerat policyn i ord – vem, till vad, vilken tjänst?</li>
+    <li>Står de <b>specifika raderna före</b> de breda?</li>
+    <li>Matchar jag <b>destinationsporten</b>?</li>
+    <li>Finns det en <b>permit för resten</b>?</li>
+    <li>Behöver <b>routern själv</b> trafik på gränssnittet – OSPF, DHCP, SSH?</li>
+    <li>Sitter listan <b>nära källan</b>, i rätt riktning?</li>
+    <li>Har varje del en <code>remark</code>?</li>
+    <li>Har jag testat och <b>läst räknarna</b>?</li>
+  </ol>
+  <p class="big"><b>Routern gör exakt det listan säger – i den ordning den står.</b></p>
+</section>
+
+</div>
+
+<div class="controls">
+  <button id="prev" type="button">← Föregående</button>
+  <span class="counter" id="counter"></span>
+  <button id="next" type="button">Nästa →</button>
+</div>
+<p class="hint">Piltangenterna byter bild · <button id="fs" type="button" style="font:inherit;background:none;border:0;color:var(--accent);cursor:pointer;padding:0">Helskärm (F)</button></p>
+
+</main>
+
+<script src="ios.js"></script>
+<script src="sim.js"></script>
+<script type="module" src="bildspel.js"></script>
+</body>
+</html>
