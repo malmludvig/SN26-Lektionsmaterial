@@ -1,0 +1,617 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Accesslistor</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="sidhuvud">SN26 Lektionsmaterial</header>
+<nav class="kurser"><a href="index.html" aria-current="true">Routing och Switching Bas</a></nav>
+<nav class="veckor"><a href="index.html" aria-current="true">Föreläsning 6 – Accesslistor</a></nav>
+<nav class="undermeny"><a href="accesslistor-presentation.html">Presentation Accesslistor</a><a href="index.html" aria-current="page">Accesslistor</a><a href="vlan-routing-presentation.html">Presentation VLAN-routing</a><a href="utokade-acl-presentation.html">Presentation Utökade ACL:er</a><a href="wildcard-presentation.html">Presentation Wildcard-masker</a><a href="exempel-utokade-acl.html">Exempel Utökade ACL:er</a><a href="acl-visuellt.html">ACL visuellt</a></nav>
+<main>
+
+<h1>Accesslistor</h1>
+<p class="lead">Regler som avgör vilken trafik som får passera. Hittills har vi byggt nät som <i>kan</i> routa – med statiska vägar, dynamiska protokoll, VLAN och DHCP. I dag bestämmer vi vilken trafik som <i>får</i> gå.</p>
+
+<div class="box">
+<p><b>Dagens plan</b></p>
+<ol>
+  <li><a href="#del1">Vad är en ACL?</a></li>
+  <li><a href="#del2">Kort historik</a></li>
+  <li><a href="#del3">Standard-ACL</a></li>
+  <li><a href="#del4">Utökad ACL</a></li>
+  <li><a href="#del5">Wildcard-masken</a></li>
+  <li><a href="#del6">Räkna en wildcard-mask</a></li>
+  <li><a href="#del7">Prova själv: wildcard-räknare</a></li>
+  <li><a href="#del8">Nyckelorden host och any</a></li>
+  <li><a href="#del9">Uppifrån och ned, första träff vinner</a></li>
+  <li><a href="#del10">Ordningen spelar roll</a></li>
+  <li><a href="#del11">Applicera på ett gränssnitt</a></li>
+  <li><a href="#del12">Placeringsregeln</a></li>
+  <li><a href="#del13">Namngivna ACL:er</a></li>
+  <li><a href="#del14">Exemplet: topologin och policyn</a></li>
+  <li><a href="#del15">Exemplet: standard-ACL:en</a></li>
+  <li><a href="#del16">Exemplet: den utökade ACL:en</a></li>
+  <li><a href="#del17">Exemplet: träffräknarna</a></li>
+  <li><a href="#del18">Användningsområden</a></li>
+  <li><a href="#del19">ACL:er i filsystem</a></li>
+  <li><a href="#del20">Sammanfattning</a></li>
+  <li><a href="#del21">Eftermiddag: övning VLAN-routing</a></li>
+</ol>
+<p><a href="accesslistor-presentation.html">Presentationen</a> har samma innehåll som den här sidan. Eftermiddagens övning har en <a href="vlan-routing-presentation.html">egen presentation</a>.</p>
+<p><b>Dagens tyngdpunkt är wildcard-maskerna</b> (avsnitt 5–8). De är det enskilt vanligaste felet i ACL-konfiguration, och de kommer tillbaka i OSPF-konfigurationen i Nätverksteori Avancerad.</p>
+</div>
+
+<h2 id="del1">1. Vad är en ACL?</h2>
+<p><b>ACL</b> står för <b>Access Control List</b> – en ordnad lista med regler.</p>
+<ul>
+  <li><b>Åtkomstkontroll</b> betyder att bestämma vem eller vad som får nå en viss resurs.</li>
+  <li>En ACL är en <b>ordnad</b> lista av regler. Varje regel säger <code>permit</code> eller <code>deny</code> för det den matchar.</li>
+  <li>Samma idé finns på flera ställen:
+    <ul>
+      <li><b>Nätutrustning</b> – routrar, switchar, brandväggar.</li>
+      <li><b>Filsystem</b> – vem som får läsa och skriva en fil.</li>
+      <li><b>Applikationer</b> – databaser, webbservrar, katalogtjänster.</li>
+    </ul>
+  </li>
+</ul>
+<p>Principen är densamma överallt. Det som skiljer är <i>vad</i> som matchas – paket, användare eller anrop.</p>
+<p class="box">Lägg märke till ordet <b>ordnad</b>. I nätutrustning spelar ordningen roll, och det är där de flesta fel uppstår.</p>
+<details>
+<summary>Fråga: Vad kan en router faktiskt se i ett paket?</summary>
+<p>Huvudena: käll- och destinationsadress, protokoll och portar. Det är exakt de fälten en ACL i nätet kan matcha på. Användarnamn och innehåll syns inte.</p>
+</details>
+<p>Resten av sidan handlar om ACL:er i nätutrustning, med en kort utblick mot filsystem på slutet. Exemplen är Cisco IOS, men Arista och Juniper bygger på samma idé.</p>
+
+<h2 id="del2">2. Kort historik</h2>
+<div class="scroll"><table>
+  <tr><th>När</th><th>Vad</th></tr>
+  <tr><td>Kring 1970</td><td><b>Multics</b>, ett av de första fleranvändarsystemen, har åtkomstlistor på filer och minnessegment.</td></tr>
+  <tr><td>Tidigt 70-tal</td><td><b>Unix</b> inför behörighetsbitarna <code>rwx</code> för ägare, grupp och övriga. Det är en fast mall, inte en ACL.</td></tr>
+  <tr><td>Slutet av 80-talet</td><td><b>Routrar</b> får paketfilter med accesslistor. Det är den form vi arbetar med i dag.</td></tr>
+  <tr><td>90-talet</td><td><b>Windows NT och NTFS</b> har ACL:er på varje fil från början. Unix-världen får ACL:er efter ett POSIX-utkast som Linux senare följer.</td></tr>
+</table></div>
+<p class="box">Det som är nytt i nätutrustning sedan dess är framför allt <i>vad</i> ACL:er används till, inte <i>hur</i> de fungerar.</p>
+<p><b>Skillnaden mellan rwx och en ACL:</b> med <code>rwx</code> finns exakt tre fack – ägaren, en grupp och alla andra. Vill du ge två olika grupper olika rättigheter till samma fil går det inte. En ACL är en lista som kan ha hur många poster som helst. Därför kom filsystems-ACL:er som ett tillägg ovanpå bitarna.</p>
+<p>Paketfiltren i routrar kom när företagsnäten började kopplas ihop och till internet. Syntaxen som Cisco införde då lever i stort sett kvar och har kopierats av andra tillverkare. Därför ser nummerintervallen ut som de gör – de har vuxit fram, inte konstruerats.</p>
+
+<h2 id="del3">3. Standard-ACL</h2>
+<p>En standard-ACL <b>matchar bara på källadressen</b> – inget annat.</p>
+<ul>
+  <li>Enkel, och snabb att läsa.</li>
+  <li>Numrerad <b>1–99</b> och <b>1300–1999</b>.</li>
+  <li>Bra när frågan bara är <i>vem som skickar</i>.</li>
+</ul>
+<p class="bildrubrik"><b>Syntax</b></p>
+<pre><code>access-list &lt;nr&gt; permit|deny &lt;källa&gt; [wildcard]</code></pre>
+<p class="bildrubrik"><b>Exempel</b> – neka nätet 192.168.20.0/24, släpp igenom allt annat:</p>
+<pre><code>access-list 10 deny 192.168.20.0 0.0.0.255
+access-list 10 permit any</code></pre>
+<p>Första raden nekar allt som kommer från 192.168.20.0/24. Andra raden släpper igenom allt annat.</p>
+<details>
+<summary>Fråga: Vad händer om den andra raden saknas?</summary>
+<p>Då stoppas <b>all</b> trafik – inte bara den från 192.168.20.0/24. Förklaringen är <a href="#del9">implicit deny</a>.</p>
+</details>
+<p><b>Nummerintervallen:</b> från början räckte 1–99. När det inte räckte lades 1300–1999 till, och de betyder samma sak. Numret talar om för routern vilken sorts lista det är.</p>
+<p class="box"><b>Begränsningen:</b> en standard-ACL vet ingenting om vart paketet ska eller vilken tjänst det gäller. Den kan säga "inget från gästnätet", men inte "inget från gästnätet <i>till servern</i>". Det styr senare <a href="#del12">var listan ska placeras</a>.</p>
+<p>Siffran efter adressen är en <b>wildcard-mask</b>, inte en nätmask. Mer om det strax.</p>
+
+<h2 id="del4">4. Utökad ACL</h2>
+<p>En utökad ACL matchar på <b>källa, destination, protokoll och port</b>.</p>
+<ul>
+  <li>Matchar källa <i>och</i> destination.</li>
+  <li>Matchar protokoll: <code>ip</code>, <code>tcp</code>, <code>udp</code>, <code>icmp</code> …</li>
+  <li>Matchar portar med <code>eq</code>, <code>gt</code>, <code>lt</code>, <code>range</code>.</li>
+  <li>Numrerad <b>100–199</b> och <b>2000–2699</b>.</li>
+</ul>
+<p class="bildrubrik"><b>Syntax</b></p>
+<pre><code>access-list &lt;nr&gt; permit|deny &lt;protokoll&gt;
+    &lt;källa&gt; [wildcard] [port]
+    &lt;destination&gt; [wildcard] [port]</code></pre>
+<p class="bildrubrik"><b>Exempel</b></p>
+<pre><code>access-list 110 permit tcp 192.168.10.0 0.0.0.255 host 10.0.0.10 eq 443
+access-list 110 deny ip any any</code></pre>
+<div class="scroll"><table>
+  <tr><th>Fält</th><th>Betyder</th></tr>
+  <tr><td><code>tcp</code></td><td>Protokollet</td></tr>
+  <tr><td><code>192.168.10.0 0.0.0.255</code></td><td>Källan – hela /24-nätet</td></tr>
+  <tr><td><code>host 10.0.0.10</code></td><td>Destinationen – en enda maskin</td></tr>
+  <tr><td><code>eq 443</code></td><td>Destinationsport 443, alltså HTTPS</td></tr>
+</table></div>
+<p class="box">Både standard och utökad använder <code>access-list</code> – det är <b>numret</b> som avgör hur resten av raden tolkas.</p>
+<details>
+<summary>Fråga: Var står portnumret, och varför spelar det roll?</summary>
+<p>Porten hör till adressen den står efter. Står den efter destinationen gäller den destinationsporten, vilket är det vanliga. En port efter källan matchar källporten – och det är sällan det man menar.</p>
+</details>
+<p><code>ip</code> som protokoll betyder <b>all IP-trafik</b>, oavsett vad som ligger ovanpå. <code>deny ip any any</code> stoppar alltså allt. Den sista raden i exemplet är egentligen överflödig, men många skriver den ändå – förklaringen kommer under <a href="#del9">implicit deny</a> och <a href="#del17">träffräknarna</a>.</p>
+<p>Det är den utökade listan som används mest i praktiken, eftersom den kan uttrycka det man faktiskt menar.</p>
+
+<h2 id="del5">5. Wildcard-masken</h2>
+<p>Wildcard-masken säger <b>vilka bitar som måste stämma</b>.</p>
+<div class="tva-kol">
+<div>
+<ul>
+  <li>En bit som är <b>0</b> måste stämma med adressen.</li>
+  <li>En bit som är <b>1</b> spelar ingen roll.</li>
+  <li>För ett vanligt prefix är wildcard-masken <b>nätmasken inverterad</b>.</li>
+  <li>Snabbräkning: <code>255.255.255.255</code> minus nätmasken.</li>
+</ul>
+</div>
+<div class="scroll"><table>
+  <tr><th>Prefix</th><th>Nätmask</th><th>Wildcard</th></tr>
+  <tr><td>/24</td><td><code>255.255.255.0</code></td><td><code>0.0.0.255</code></td></tr>
+  <tr><td>/16</td><td><code>255.255.0.0</code></td><td><code>0.0.255.255</code></td></tr>
+  <tr><td>/26</td><td><code>255.255.255.192</code></td><td><code>0.0.0.63</code></td></tr>
+  <tr><td>/30</td><td><code>255.255.255.252</code></td><td><code>0.0.0.3</code></td></tr>
+  <tr><td>/32</td><td><code>255.255.255.255</code></td><td><code>0.0.0.0</code></td></tr>
+  <tr><td>/0</td><td><code>0.0.0.0</code></td><td><code>255.255.255.255</code></td></tr>
+</table></div>
+</div>
+<p class="box">Nätmasken säger <b>var nätet slutar</b>. Wildcard-masken säger <b>vilka bitar routern ska jämföra</b>.</p>
+<p>Titta på en enda oktett. Nätmaskens <code>255</code> är åtta ettor, wildcard-maskens <code>0</code> är åtta nollor. Nätmasken pekar ut nätdelen med <b>ettor</b>, wildcard-masken pekar ut samma del med <b>nollor</b>. Det är samma information uttryckt tvärtom.</p>
+<div class="scroll"><table>
+  <tr><th></th><th>Decimalt</th><th>Binärt</th></tr>
+  <tr><td>Nätmask</td><td><code>255</code></td><td><code class="bit">1111 1111</code></td></tr>
+  <tr><td>Wildcard</td><td><code>0</code></td><td><code class="bit">0000 0000</code></td></tr>
+</table></div>
+<details>
+<summary>Räkna själv: wildcard för /26 och /30</summary>
+<p>/26: 255 − 192 = <b>63</b> → <code>0.0.0.63</code>.<br>/30: 255 − 252 = <b>3</b> → <code>0.0.0.3</code>.<br>Snabbräkningen fungerar alltid så länge masken motsvarar ett prefix.</p>
+</details>
+<p>Två rader i tabellen är specialfall som har egna nyckelord: <b>/32 blir <code>host</code></b> och <b>/0 blir <code>any</code></b>. Det kommer i <a href="#del8">avsnitt 8</a>.</p>
+<p><b>Kuriosa:</b> tekniskt sett behöver wildcard-masker inte vara sammanhängande – det går till exempel att matcha bara udda adresser. Håll dig ändå till masker som motsvarar ett prefix.</p>
+<p class="box"><b>Det vanligaste felet:</b> att skriva nätmasken där wildcard-masken ska stå. <code>192.168.1.0 255.255.255.0</code> betyder "vilken adress som helst som slutar på .0" – inte alls det man ville.</p>
+
+<h2 id="del6">6. Räkna en wildcard-mask</h2>
+<p><b>Vad matchar <code>192.168.16.0 0.0.15.255</code>?</b></p>
+<p>Det är den tredje oktetten som är intressant:</p>
+<div class="scroll"><table>
+  <tr><th></th><th>Decimalt</th><th>Binärt</th></tr>
+  <tr><td>Adressen</td><td>16</td><td><code class="bit">0001 0000</code></td></tr>
+  <tr><td>Wildcard</td><td>15</td><td><code class="bit">0000 1111</code></td></tr>
+  <tr><td><b>Måste stämma</b></td><td></td><td><code class="bit"><b>0001</b> xxxx</code></td></tr>
+</table></div>
+<p>Där wildcard-masken har nollor – de fyra första bitarna – måste adressen vara <code>0001</code>. De fyra sista är fria. Det minsta värdet blir <code>0001 0000</code> = 16, det största <code>0001 1111</code> = 31.</p>
+<p class="box">Listan matchar <b>192.168.16.0 – 192.168.31.255</b>.</p>
+<p><b>Kontrollera åt andra hållet.</b> Invertera wildcard-masken så att den blir en nätmask: <code>255.255.255.255</code> − <code>0.0.15.255</code> = <code>255.255.240.0</code>, alltså <b>/20</b>. Ett /20 som börjar på 16 slutar på 31. Två vägar, samma svar – gör alltid kontrollen.</p>
+<p><b>Träff eller inte?</b></p>
+<ul>
+  <li><code>192.168.31.200</code></li>
+  <li><code>192.168.33.5</code></li>
+  <li><code>192.168.15.1</code></li>
+</ul>
+<details>
+<summary>Visa svar</summary>
+<ul>
+  <li><code>192.168.31.200</code> – <b class="fungerar">träff</b>. 31 är <code>0001 1111</code>.</li>
+  <li><code>192.168.33.5</code> – <b class="fungerarinte">ingen träff</b>. 33 är <code>0010 0001</code>, och de fyra första bitarna stämmer inte.</li>
+  <li><code>192.168.15.1</code> – <b class="fungerarinte">ingen träff</b>. 15 är <code>0000 1111</code>.</li>
+</ul>
+</details>
+<p class="box"><b>Startadressen ska ligga på en gräns.</b> <code>192.168.17.0</code> med samma mask accepteras av routern, men den nollställer de fria bitarna och visar <code>192.168.16.0</code>. Det är en vanlig källa till förvirring.</p>
+
+<h2 id="del7">7. Prova själv: wildcard-räknare</h2>
+<p>Skriv in en adress och en wildcard-mask – räknaren visar bit för bit vad som måste stämma och vilket intervall raden matchar. Räkna gärna för hand först och kontrollera sedan här.</p>
+<div class="raknare">
+  <div class="falt">
+    <div><label for="wc-adr">Adress</label><input id="wc-adr" value="192.168.16.0" spellcheck="false" autocomplete="off"></div>
+    <div><label for="wc-mask">Wildcard-mask</label><input id="wc-mask" value="0.0.15.255" spellcheck="false" autocomplete="off"></div>
+    <div><label for="wc-test">Testa en adress</label><input id="wc-test" value="192.168.31.200" spellcheck="false" autocomplete="off"></div>
+  </div>
+  <div class="snabb">
+    <button type="button" data-a="192.168.16.0" data-m="0.0.15.255" data-t="192.168.33.5">Exemplet ovan</button>
+    <button type="button" data-a="10.1.4.0" data-m="0.0.3.255" data-t="10.1.7.20">10.1.4.0/22</button>
+    <button type="button" data-a="192.168.10.64" data-m="0.0.0.63" data-t="192.168.10.66">.64–.127</button>
+    <button type="button" data-a="192.168.1.0" data-m="255.255.255.0" data-t="10.20.30.0">Vanliga felet</button>
+  </div>
+  <div class="svar" id="wc-svar" aria-live="polite"></div>
+</div>
+
+<h2 id="del8">8. Nyckelorden host och any</h2>
+<p>Två förkortningar som gör listan läsbar. Raderna i varje rad i tabellen betyder <b>exakt samma sak</b>.</p>
+<div class="scroll"><table>
+  <tr><th>Kort form</th><th>Lång form</th><th>Betyder</th></tr>
+  <tr><td><code>host 10.0.0.10</code></td><td><code>10.0.0.10 0.0.0.0</code></td><td>En enda adress – alla bitar måste stämma</td></tr>
+  <tr><td><code>any</code></td><td><code>0.0.0.0 255.255.255.255</code></td><td>Vilken adress som helst – ingen bit måste stämma</td></tr>
+</table></div>
+<ul>
+  <li>Routern visar oftast den korta formen i konfigurationen, oavsett hur raden skrevs.</li>
+  <li>I en <b>standard-ACL</b> räcker adressen ensam – utan wildcard tolkas den som <code>host</code>.</li>
+</ul>
+<p>Använd alltid förkortningarna. En lista full av <code>0.0.0.0</code> och <code>255.255.255.255</code> är svår att läsa och lätt att skriva fel i.</p>
+<p><code>any</code> följer wildcard-logiken: <code>255.255.255.255</code> betyder att alla bitar är fria, så vilken adress som helst matchar. Adressen framför spelar då ingen roll, och konventionen är att skriva <code>0.0.0.0</code>.</p>
+<p><code>host</code> går också att använda i utökade listor, både för källa och destination. Raden nedan läses nästan som en mening: "tillåt TCP från vem som helst till den här maskinen på port 22".</p>
+<pre><code>permit tcp any host 10.0.0.10 eq 22</code></pre>
+<details>
+<summary>Fråga: Vad gör <code>access-list 10 permit 192.168.1.5</code> utan wildcard?</summary>
+<p>Det blir <code>host 192.168.1.5</code>. Det fungerar bara i standard-ACL:er – i en utökad lista måste wildcard eller nyckelord alltid stå med.</p>
+</details>
+
+<h2 id="del9">9. Uppifrån och ned, första träff vinner</h2>
+<p>Och sist står en regel som inte syns.</p>
+<pre class="mermaid">
+flowchart LR
+    P([Paket in]) --> R10{Regel 10}
+    R10 -- nej --> R20{Regel 20}
+    R20 -- nej --> R30{Regel 30}
+    R30 -- nej --> D["deny any<br/>(osynlig)"]
+    D --> X([kastas])
+    R10 -- träff --> K1["permit eller deny<br/>– klart"]
+    R20 -- träff --> K2["permit eller deny<br/>– klart"]
+    R30 -- träff --> K3["permit eller deny<br/>– klart"]
+</pre>
+<ol>
+  <li><b>Raderna prövas uppifrån och ned.</b></li>
+  <li><b>Första träff avgör.</b> Resten av listan läses inte.</li>
+  <li><b>Matchar ingen rad gäller implicit <code>deny any</code>.</b></li>
+</ol>
+<p class="box">De här tre reglerna förklarar nästan alla överraskningar med ACL:er. Lär dig dem utantill.</p>
+<p><b>Första träff vinner.</b> Routern letar inte efter den "bästa" eller mest specifika raden, som i routingtabellen. Den tar den första som stämmer och slutar läsa. Blanda inte ihop det med <i>longest prefix match</i> i routingen.</p>
+<p><b>Den osynliga raden sist är <code>deny any</code>.</b> Den står inte i konfigurationen och syns inte i <code>show access-lists</code>, men den finns alltid. En lista med bara deny-rader stoppar därför <i>all</i> trafik, inte bara den som nekas.</p>
+<p>Därför skriver många en uttrycklig <code>deny ip any any</code> sist. Den gör ingen skillnad för vad som släpps igenom, men den får en <b>träffräknare</b> – då syns det hur mycket som stoppas.</p>
+<details>
+<summary>Fråga: Vad gör en tom ACL som är applicerad på ett gränssnitt?</summary>
+<p>På Cisco släpper den igenom allt. Implicit deny gäller först när det finns minst en rad i listan.</p>
+</details>
+
+<h2 id="del10">10. Ordningen spelar roll</h2>
+<p>Samma rader, olika resultat:</p>
+<div class="tva-kol">
+<div>
+<p class="bildrubrik fungerar"><b>Fungerar</b></p>
+<pre><code>access-list 20 deny host 192.168.10.66
+access-list 20 permit 192.168.10.0 0.0.0.255</code></pre>
+<p>Datorn .66 stoppas, resten av nätet släpps igenom.</p>
+</div>
+<div>
+<p class="bildrubrik fungerarinte"><b>Fungerar inte</b></p>
+<pre><code>access-list 20 permit 192.168.10.0 0.0.0.255
+access-list 20 deny host 192.168.10.66</code></pre>
+<p>.66 matchar redan första raden. Den andra raden får aldrig en enda träff.</p>
+</div>
+</div>
+<p class="box"><b>Tumregel:</b> specifika rader först, breda rader sist.</p>
+<p>Routern "förstår" inte att den specifika raden är viktigare – den läser uppifrån och slutar vid första träff. Och den <b>varnar inte</b>: konfigurationen till höger är helt giltig, och <code>show access-lists</code> visar båda raderna. Det enda som avslöjar felet är att den andra raden har <b>noll träffar</b>. Ännu en anledning att alltid titta på räknarna.</p>
+<p>I en numrerad lista hamnar nya rader alltid sist. Har man gjort fel ordning är det enklaste ofta att ta bort listan och skriva om den. Med <a href="#del13">namngivna listor</a> går det att stoppa in en rad på rätt plats – det tar vi nästa pass.</p>
+<details>
+<summary>Övning: Släpp igenom hela 192.168.10.0/24 utom .64–.127</summary>
+<pre><code>access-list 20 deny 192.168.10.64 0.0.0.63
+access-list 20 permit 192.168.10.0 0.0.0.255</code></pre>
+<p>Den specifika deny-raden först, sedan den breda permit-raden.</p>
+</details>
+
+<h2 id="del11">11. Applicera på ett gränssnitt</h2>
+<p><b>En lista gör ingenting förrän den sitter någonstans.</b> Den måste knytas till ett gränssnitt och en riktning med <code>ip access-group</code>.</p>
+<pre><code>interface GigabitEthernet0/1
+ ip access-group 10 out</code></pre>
+<pre class="mermaid">
+flowchart LR
+    LAN[LAN] -- "in på Gi0/0" --> R1((R1))
+    R1 -- "ut på Gi0/1" --> S[Servrar]
+</pre>
+<ul>
+  <li><code>in</code> – trafik på väg <b>in i routern</b> via gränssnittet.</li>
+  <li><code>out</code> – trafik på väg <b>ut ur routern</b> via gränssnittet.</li>
+  <li><b>En ACL per gränssnitt, per riktning och per protokoll</b> (IPv4, IPv6).</li>
+</ul>
+<p class="box">Riktningen ses alltid från <b>routerns perspektiv</b>.</p>
+<p>Följ ett paket från LAN till servrarna: det kommer <b>in</b> på Gi0/0 och går <b>ut</b> på Gi0/1. Samma paket kan alltså filtreras på två ställen.</p>
+<details>
+<summary>Fråga: Vilken riktning gäller för svaret från servern, på Gi0/0?</summary>
+<p><code>out</code> – svaret lämnar routern genom Gi0/0 på väg tillbaka till LAN.</p>
+</details>
+<p>Regeln "en lista per gränssnitt, riktning och protokoll" betyder att ett gränssnitt kan ha högst en IPv4-lista in och en ut. Skriver du <code>ip access-group 20 in</code> på ett gränssnitt som redan har lista 10 in, <b>ersätts 10 utan varning</b>.</p>
+<p><b>In eller ut i praktiken:</b> en lista <i>in</i> stoppar paketet innan routern ens slår upp vägen – den sparar arbete. En lista <i>ut</i> ser bara det som ska ut genom just det gränssnittet.</p>
+<p>En ACL på ett gränssnitt filtrerar <b>inte</b> trafik som routern själv skickar. Den gäller trafik som routas igenom.</p>
+
+<h2 id="del12">12. Placeringsregeln</h2>
+<p class="box"><b>Standard nära destinationen, utökad nära källan.</b></p>
+<pre class="mermaid">
+flowchart LR
+    K["Källa<br/>192.168.20.0/24"] --- R1["R1<br/>utökad ACL här"]
+    R1 --- R2[R2]
+    R2 --- R3["R3<br/>standard-ACL här"]
+    R3 --- M["Mål<br/>10.0.0.10"]
+    R2 --- A[Andra nät]
+</pre>
+<ul>
+  <li><b>Utökad ACL</b> vet både källa och mål. Placera den nära källan, så att oönskad trafik inte färdas genom nätet i onödan.</li>
+  <li><b>Standard-ACL</b> vet bara källan. Placerad nära källan stänger den källan ute från allt, även andra nät.</li>
+</ul>
+<details>
+<summary>Resonera: Vi vill stoppa 192.168.20.0/24 från servern, men de ska nå "Andra nät". Var sätter vi en standard-ACL?</summary>
+<p>Sätts den på R1, nära källan, stoppar den 192.168.20.0/24 från <i>allt</i>, eftersom listan inte vet vart paketen ska – "Andra nät" försvinner också. Sätts den på R3, nära målet, stoppas bara det som är på väg till servern. Det är skälet till regeln.</p>
+<p>En utökad ACL har inte det problemet – den kan uttrycka både källa och mål. Då är det bättre att stoppa trafiken direkt vid källan, så att den inte belastar länkarna mellan R1 och R3 i onödan.</p>
+</details>
+<p>Det här är en <b>tumregel, inte en lag</b>. I små nät med en enda router blir frågan ofta i stället vilket gränssnitt och vilken riktning. Principen är densamma: fråga dig vilken trafik listan ser där den sitter.</p>
+<p class="box">Du ska kunna förklara <b>varför</b> regeln ser ut så – inte bara rabbla den.</p>
+
+<h2 id="del13">13. Namngivna ACL:er</h2>
+<p>Ett namn i stället för ett nummer:</p>
+<pre><code>ip access-list standard GAST-BLOCK
+ deny 192.168.20.0 0.0.0.255
+ permit any
+
+ip access-list extended WEBB-UT
+ remark Bara webbtrafik ut
+ permit tcp 192.168.10.0 0.0.0.255 any eq 443
+ permit tcp 192.168.10.0 0.0.0.255 any eq 80
+ deny ip any any
+
+interface GigabitEthernet0/0
+ ip access-group WEBB-UT in</code></pre>
+<ul>
+  <li><code>ip access-list standard|extended NAMN</code> öppnar ett eget konfigurationsläge. Prompten byter till <code>(config-std-nacl)</code> respektive <code>(config-ext-nacl)</code>.</li>
+  <li>Raderna skrivs utan <code>access-list</code> framför – routern vet redan vilken lista du står i.</li>
+  <li><b>Namnet säger vad listan gör.</b> "WEBB-UT" säger mer än "110" när någon felsöker klockan tre på natten.</li>
+  <li><code>remark</code> ger kommentarer i konfigurationen.</li>
+  <li>Raderna får <b>sekvensnummer</b> – 10, 20, 30 – som går att redigera.</li>
+</ul>
+<p class="box">Namngivna listor är det man bör använda i praktiken. Skriv <code>remark</code>! En ACL som har vuxit i tre år utan kommentarer är omöjlig att städa, eftersom ingen vet varför raderna finns.</p>
+<p>Sekvensnumren gör att det går att stoppa in en rad 15 mellan två befintliga, eller ta bort en enskild rad. Det tar vi i detalj nästa pass.</p>
+<details>
+<summary>Fråga: Var sitter WEBB-UT, och följer det placeringsregeln?</summary>
+<p>Den sitter <i>in</i> på gränssnittet mot LAN, alltså så nära källan det går. Det stämmer med regeln för utökade listor.</p>
+</details>
+
+<h2 id="del14">14. Exemplet: topologin och policyn</h2>
+<p>Ett genomgånget exempel – <b>inte ett facit</b>. Adresserna är påhittade; i grupparbetet och laborationerna ska adresserna komma ur er egen plan.</p>
+<pre class="mermaid">
+flowchart LR
+    A["LAN A, personal<br/>192.168.10.0/24"] ---|Gi0/0| R1((R1))
+    B["LAN B, gäster<br/>192.168.20.0/24"] ---|Gi0/1| R1
+    R1 ---|Gi0/2| S["Server<br/>10.0.0.10"]
+</pre>
+<p><b>Policyn</b></p>
+<ol>
+  <li>LAN B får inte nå servernätet alls.</li>
+  <li>LAN A får nå servern med HTTPS, men inget annat i servernätet.</li>
+  <li>Allt annat ska fungera som förut.</li>
+</ol>
+<p>Fundera innan du läser vidare: vilken sorts lista behövs för varje punkt, och var ska den sitta?</p>
+<details>
+<summary>Visa resonemanget</summary>
+<p><b>Punkt 1</b> handlar bara om vem som skickar – allt från LAN B mot servernätet. Det räcker med en <b>standard-ACL</b>. Enligt placeringsregeln sitter den nära destinationen: <b>ut på Gi0/2</b>, mot servern. Sitter den in på Gi0/1 stoppar den LAN B från allt.</p>
+<p><b>Punkt 2</b> kräver både mål och port. Det blir en <b>utökad ACL</b>, och den sitter nära källan: <b>in på Gi0/0</b>.</p>
+<p><b>Punkt 3</b> är den som brukar glömmas. Utan uttryckliga permit-rader för resten stoppar implicit deny allt annat.</p>
+</details>
+
+<h2 id="del15">15. Exemplet: standard-ACL:en</h2>
+<p><b>Punkt 1</b> – LAN B får inte nå servernätet.</p>
+<pre><code>access-list 10 deny 192.168.20.0 0.0.0.255
+access-list 10 permit any
+!
+interface GigabitEthernet0/2
+ ip access-group 10 out</code></pre>
+<ul>
+  <li>Listan vet bara källan, så den sitter nära målet: <b>ut på Gi0/2</b>, mot servernätet.</li>
+  <li><code>permit any</code> behövs – annars stoppar implicit deny även LAN A.</li>
+</ul>
+<p>Lista 10 nekar LAN B och släpper igenom allt annat. Den sitter ut på Gi0/2 och ser därför bara trafik som är på väg till servernätet. LAN B kan fortfarande nå LAN A, eftersom den trafiken aldrig går ut på Gi0/2.</p>
+<details>
+<summary>Fråga: Vad händer om listan i stället sätts in på Gi0/1, mot LAN B?</summary>
+<p>LAN B stängs ute från allt – även LAN A och internet. Det är placeringsregeln i praktiken.</p>
+</details>
+<details>
+<summary>Fråga: Vad händer om raden <code>permit any</code> glöms bort?</summary>
+<p>Då finns bara implicit deny kvar efter den första raden, och ingen trafik alls når servernätet – inte heller från LAN A. Det är ett av de vanligaste felen i laborationerna och grupparbetet.</p>
+</details>
+
+<h2 id="del16">16. Exemplet: den utökade ACL:en</h2>
+<p><b>Punkt 2</b> – LAN A når servern med HTTPS, men inget annat i servernätet.</p>
+<pre><code>ip access-list extended LAN-A-IN
+ remark HTTPS till servern
+ permit tcp 192.168.10.0 0.0.0.255 host 10.0.0.10 eq 443
+ remark Inget annat till servernätet
+ deny ip 192.168.10.0 0.0.0.255 10.0.0.0 0.0.0.255
+ remark Allt annat som förut
+ permit ip 192.168.10.0 0.0.0.255 any
+!
+interface GigabitEthernet0/0
+ ip access-group LAN-A-IN in</code></pre>
+<p class="box">Två listor på två olika gränssnitt – de krockar inte.</p>
+<p>Listan sitter <b>in på Gi0/0</b>, så nära källan det går. Trafik som ska stoppas kommer aldrig längre än till routerns första gränssnitt.</p>
+<p><b>Ordningen:</b> den specifika permit-raden för HTTPS måste stå före den bredare deny-raden mot servernätet, annars får HTTPS aldrig en träff. Den sista raden uppfyller punkt 3 – utan den stoppar implicit deny allt annat från LAN A.</p>
+<details>
+<summary>Fråga: Stoppas svaret från servern till LAN A av någon av listorna?</summary>
+<p>Nej. Svaret går <i>ut</i> på Gi0/0, och LAN-A-IN sitter <i>in</i>. Lista 10 sitter ut på Gi0/2 och ser inte svaret heller.</p>
+</details>
+<details>
+<summary>Fråga: Fungerar ping från LAN A till servern?</summary>
+<p>Nej – ICMP matchar deny-raden. Vill man ha ping måste en rad till in före den.</p>
+</details>
+
+<h2 id="del17">17. Exemplet: träffräknarna</h2>
+<p><code>show access-lists</code> visar vad listan <b>faktiskt</b> gör.</p>
+<pre><code>R1# show access-lists
+Standard IP access list 10
+    10 deny   192.168.20.0, wildcard bits 0.0.0.255 (12 matches)
+    20 permit any (148 matches)
+Extended IP access list LAN-A-IN
+    10 permit tcp 192.168.10.0 0.0.0.255 host 10.0.0.10 eq 443 (96 matches)
+    20 deny ip 192.168.10.0 0.0.0.255 10.0.0.0 0.0.0.255 (4 matches)
+    30 permit ip 192.168.10.0 0.0.0.255 any (37 matches)</code></pre>
+<ul>
+  <li>Varje rad har en <b>träffräknare</b>. Noll träffar på en rad som borde användas är en varningssignal.</li>
+  <li>Den implicita <code>deny any</code> syns inte och har ingen räknare.</li>
+  <li><code>clear access-list counters</code> nollställer inför ett nytt test.</li>
+</ul>
+<p class="box"><b>Felsökningsverktyget nummer ett för ACL:er.</b> Arbetsgång: nollställ räknarna, gör ett test – en ping, en webbsida – och titta på vilken rad som räknade upp. Då vet du exakt vilken regel som fattade beslutet.</p>
+<p>De fyra träffarna på rad 20 i LAN-A-IN betyder att någon i LAN A har försökt nå servernätet med något annat än HTTPS, kanske en ping.</p>
+<details>
+<summary>Fråga: Hur tar man reda på vem det var?</summary>
+<p>Med nyckelordet <code>log</code> sist på raden, som skriver en loggrad för träffarna. Använd det sparsamt – det belastar routern.</p>
+</details>
+<p>Även numrerade listor får sekvensnummer i utskriften, 10 och 20 – routern numrerar alla listor internt.</p>
+<p>Finns det ingen träff alls någonstans är det ofta listan som sitter på fel gränssnitt eller i fel riktning. Det är nästa pass första fallgrop.</p>
+
+<h2 id="del18">18. Användningsområden</h2>
+<p>ACL:en fungerar både som <b>filter</b> och som <b>matchningsvillkor</b>.</p>
+<div class="tva-kol">
+<div>
+<p class="bildrubrik"><b>Som filter</b></p>
+<ul>
+  <li>Filtrera på källa och destination.</li>
+  <li>Filtrera på protokoll och port.</li>
+  <li>Begränsa vem som når routerns egen fjärråtkomst (SSH).</li>
+  <li>Släppa in returtrafik på sessioner som startats inifrån (reflexiva ACL:er).</li>
+  <li>Tidsstyrda regler.</li>
+  <li>Logga träffar.</li>
+</ul>
+</div>
+<div>
+<p class="bildrubrik"><b>Som matchningsvillkor</b></p>
+<ul>
+  <li>Vilka adresser som ska översättas med <b>NAT</b>.</li>
+  <li>Vilken trafik som ska styras med <b>policy-routing</b>.</li>
+  <li>Vilken trafik som ska prioriteras med <b>QoS</b>.</li>
+</ul>
+<p class="box">Här betyder <code>permit</code> "ingår", inte "släpps igenom".</p>
+</div>
+</div>
+<p>En ACL är också ett allmänt sätt att peka ut trafik, och andra funktioner lånar den. Du har redan sett det i NAT-laborationen: <code>ip nat inside source list 1 …</code> använder lista 1 för att tala om vilka adresser som ska översättas. Där filtreras ingenting.</p>
+<p><b>ACL:er lastbalanserar inte.</b> De kan välja ut trafik som sedan policy-routas en annan väg, men själva fördelningen görs av något annat. Lastbalansering hör till routingen och kommer i Nätverksteori Avancerad.</p>
+<details>
+<summary>Fråga: Vad betyder <code>deny</code> i en ACL som används för NAT?</summary>
+<p>Att adressen inte översätts – paketet routas ändå.</p>
+</details>
+
+<h2 id="del19">19. ACL:er i filsystem</h2>
+<p>En kort utblick: fler än tre fack för behörigheter.</p>
+<div class="tva-kol">
+<div>
+<ul>
+  <li>Ger behörighet till <b>flera användare och grupper</b> på samma fil.</li>
+  <li><b>Linux:</b> ext4 och XFS har ACL-stöd påslaget som standard. Verktygen är <code>getfacl</code> och <code>setfacl</code>.</li>
+  <li><b>Windows:</b> NTFS har ACL:er på varje fil och katalog.</li>
+  <li>Ett <code>+</code> efter behörigheterna i <code>ls -l</code> visar att filen har en ACL.</li>
+</ul>
+</div>
+<pre class="nohighlight">$ setfacl -m u:anna:rw rapport.txt
+$ setfacl -m g:ekonomi:r rapport.txt
+$ getfacl rapport.txt
+# file: rapport.txt
+# owner: sara
+# group: personal
+user::rw-
+user:anna:rw-
+group::r--
+group:ekonomi:r--
+mask::rw-
+other::---</pre>
+</div>
+<p>Filens ägare är <code>sara</code> och gruppen <code>personal</code>, precis som med vanliga behörighetsbitar. Med ACL:en får dessutom användaren <code>anna</code> läs- och skrivrätt och gruppen <code>ekonomi</code> läsrätt. Det går inte att uttrycka med rwx-bitarna ensamma.</p>
+<p>Raden <code>mask</code> är taket för vad de extra posterna kan få. Den räknas ut automatiskt och behöver sällan röras, men den förvirrar första gången.</p>
+<p class="box">På moderna Linuxsystem behöver ACL-stöd <b>inte</b> slås på – ext4 och XFS har det påslaget från början. Bara på riktigt gamla system eller exotiska filsystem kan det krävas en monteringsflagga.</p>
+<details>
+<summary>Fråga: Vad är gemensamt med router-ACL:en?</summary>
+<p>En lista med poster som prövas mot en förfrågan. Skillnaden är att filsystemet matchar på användare och grupp i stället för på adresser och portar.</p>
+</details>
+
+<h2 id="del20">20. Sammanfattning</h2>
+<ul>
+  <li><b>Standard-ACL</b> matchar källa, <b>utökad</b> även mål, protokoll och port.</li>
+  <li><b>Wildcard-masken:</b> 0 måste stämma, 1 är fritt. <code>host</code> och <code>any</code> är förkortningar.</li>
+  <li><b>Uppifrån, första träff, implicit deny sist.</b></li>
+  <li><code>ip access-group</code> med <code>in</code> eller <code>out</code> – en lista per gränssnitt och riktning.</li>
+  <li><b>Standard nära målet, utökad nära källan.</b></li>
+  <li><b>Namngiven lista</b> med <code>remark</code>, och kontroll med <code>show access-lists</code>.</li>
+</ul>
+<p class="box"><b>Routern gör exakt det listan säger – i den ordning den står.</b> Nästan alla fel med ACL:er handlar om att listan gör precis vad den säger, men inte vad man menade. Ordningen, riktningen och den osynliga sista raden är de tre ställena att leta på först.</p>
+<details>
+<summary>Kontrollfråga: Vilken wildcard-mask matchar 10.1.4.0/22?</summary>
+<p><code>0.0.3.255</code>. Adresserna blir 10.1.4.0 till 10.1.7.255.</p>
+</details>
+
+<h2 id="del21">21. Eftermiddag: övning – VLAN-routing</h2>
+<p>Övningen görs i grupp. Steg för steg finns i <a href="vlan-routing-presentation.html">eftermiddagens presentation</a>.</p>
+<ul>
+  <li><b>Inter-VLAN-routing</b> på en Arista vEOS-switch med SVI – ett routat gränssnitt per VLAN.</li>
+  <li>Två klienter i <b>VLAN 10</b> och <b>VLAN 20</b> med SVI:erna som default gateway.</li>
+  <li>En ACL som låter <b>VLAN 10 nå VLAN 20, men inte tvärtom</b>.</li>
+</ul>
+<p>VLAN och trunkar känner du redan till sedan föreläsning 3. Det nya är att switchen själv routar mellan VLAN:en, med <code>ip routing</code> och ett <code>interface vlan</code> per VLAN.</p>
+<p class="box"><b>Fundera på var listan ska sitta, och i vilken riktning, innan ni skriver den.</b> En SVI är ett gränssnitt som alla andra.</p>
+<p>Arista skriver ACL:er nästan som Cisco, men anger ofta nätet med prefixlängd, t.ex. <code>192.168.20.0/24</code>.</p>
+<details>
+<summary>Ledtråd 1: riktning på en SVI</summary>
+<p>"In" på VLAN 20:s SVI betyder trafik som kommer från VLAN 20 och ska routas. En lista in på VLAN 10:s SVI ser bara trafik från VLAN 10.</p>
+</details>
+<details>
+<summary>Ledtråd 2: vad betyder "nå"?</summary>
+<p>En ACL är tillståndslös. Stoppar ni allt från VLAN 20 till VLAN 10, stoppas också <i>svaren</i> när VLAN 10 pingar. Därför matchar man på ICMP-typen <code>echo</code> och inte på all ICMP.</p>
+</details>
+<details>
+<summary>Lösningsförslag: placering</summary>
+<p>Det fungerande valet är <b>in på VLAN 20:s SVI</b>, eller <b>ut på VLAN 10:s SVI</b>.</p>
+</details>
+
+</main>
+<script src="ios.js"></script>
+<script type="module">
+  import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.esm.min.mjs";
+  mermaid.initialize({ startOnLoad: false, theme: "neutral", flowchart: { htmlLabels: true, curve: "linear" } });
+  await mermaid.run();
+</script>
+<script>
+{
+  // Wildcard-räknaren
+  const $ = id => document.getElementById(id);
+  const adr = $("wc-adr"), mask = $("wc-mask"), test = $("wc-test"), svar = $("wc-svar");
+  const tolka = s => {
+    const p = s.trim().split(".");
+    if (p.length !== 4 || p.some(x => !/^\d{1,3}$/.test(x))) return null;
+    const n = p.map(Number);
+    if (n.some(x => x > 255)) return null;
+    return ((n[0] * 16777216) + (n[1] << 16) + (n[2] << 8) + n[3]) >>> 0;
+  };
+  const tillIp = v => [v >>> 24, (v >>> 16) & 255, (v >>> 8) & 255, v & 255].join(".");
+  const bin = o => o.toString(2).padStart(8, "0").replace(/(....)(....)/, "$1 $2");
+  const ettor = v => { let c = 0; for (let i = 0; i < 32; i++) if ((v >>> i) & 1) c++; return c; };
+  const rakna = () => {
+    const a = tolka(adr.value), w = tolka(mask.value), t = test.value.trim() ? tolka(test.value) : undefined;
+    if (a === null || w === null || t === null) {
+      svar.innerHTML = `<p class="fel">Skriv adresserna som fyra tal mellan 0 och 255, t.ex. <code>192.168.16.0</code>.</p>`;
+      return;
+    }
+    const nat = (a & ~w) >>> 0, sista = (nat | w) >>> 0;
+    const lg = Math.log2(w + 1), samman = Number.isInteger(lg);
+    const antal = 2 ** ettor(w);
+    let rader = "";
+    for (let i = 3; i >= 0; i--) {
+      const ao = (a >>> (i * 8)) & 255, wo = (w >>> (i * 8)) & 255;
+      let mon = "";
+      for (let b = 7; b >= 0; b--) { mon += ((wo >>> b) & 1) ? "x" : ((ao >>> b) & 1); if (b === 4) mon += " "; }
+      rader += `<tr><td>${4 - i}</td><td><code class="bit">${bin(ao)}</code></td><td><code class="bit">${bin(wo)}</code></td><td><code class="bit"><b>${mon}</b></code></td></tr>`;
+    }
+    let html = `<div class="scroll"><table><tr><th>Oktett</th><th>Adress</th><th>Wildcard</th><th>Måste stämma</th></tr>${rader}</table></div>`;
+    if (samman) {
+      const prefix = 32 - lg;
+      const nm = (~w) >>> 0;
+      html += `<p><b>Matchar ${tillIp(nat)} – ${tillIp(sista)}</b> (${antal.toLocaleString("sv-SE")} ${antal === 1 ? "adress" : "adresser"}).</p>`;
+      html += `<p>Kontroll: 255.255.255.255 − ${tillIp(w)} = <code>${tillIp(nm)}</code>, alltså <b>/${prefix}</b>.`;
+      if (w === 0) html += ` Kortare skrivet: <code>host ${tillIp(a)}</code>.`;
+      if (w === 0xFFFFFFFF) html += ` Kortare skrivet: <code>any</code>.`;
+      html += `</p>`;
+    } else {
+      html += `<p><b>Masken är inte sammanhängande</b> – den motsvarar inget prefix. Den matchar ${antal.toLocaleString("sv-SE")} adresser utspridda mellan ${tillIp(nat)} och ${tillIp(sista)}. Är det en nätmask du har skrivit av misstag?</p>`;
+    }
+    if (nat !== a) html += `<p>Adressen ligger inte på en gräns. Routern nollställer de fria bitarna och visar <code>${tillIp(nat)} ${tillIp(w)}</code>.</p>`;
+    if (t !== undefined) {
+      const ok = (((t ^ a) & ~w) >>> 0) === 0;
+      html += `<p>${tillIp(t)}: ${ok ? '<span class="traff">träff</span>' : '<span class="miss">ingen träff</span>'}</p>`;
+    }
+    svar.innerHTML = html;
+  };
+  [adr, mask, test].forEach(el => el.addEventListener("input", rakna));
+  document.querySelectorAll(".raknare button").forEach(b => b.addEventListener("click", () => {
+    adr.value = b.dataset.a; mask.value = b.dataset.m; test.value = b.dataset.t; rakna();
+  }));
+  rakna();
+}
+</script>
+</body>
+</html>
