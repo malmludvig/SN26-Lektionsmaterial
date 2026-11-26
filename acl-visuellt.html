@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ACL visuellt</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  /* Rutor som lyser när en adress matchar */
+  :root { --tand: #22a447; --slackt: #d9d9d9; --nekad: #d1453b; --osynlig: #9aa3b2; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --tand: #2fbf55; --slackt: #3a4357; --nekad: #e5665c; --osynlig: #5b6474; } }
+  :root[data-theme="dark"] { --tand: #2fbf55; --slackt: #3a4357; --nekad: #e5665c; --osynlig: #5b6474; }
+
+  .kortlista { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0; border: 1px solid var(--line); border-radius: 8px; background: var(--card); overflow: hidden; }
+  .kortlista .kolrubrik { padding: 8px 14px; font-weight: 700; background: var(--code); color: var(--code-ink); font-size: .95rem; }
+  .kort { padding: 10px 14px; border-top: 1px solid var(--line); }
+  .kortlista > :nth-child(odd) { border-right: 1px solid var(--line); }
+  .kort .topp { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .kort .mask { font: 700 1.15rem ui-monospace, Consolas, monospace; }
+  .kort .prefix { color: var(--muted); font-weight: 600; }
+  .kort .bin { font: .85rem ui-monospace, Consolas, monospace; color: var(--muted); letter-spacing: .05em; }
+  .kort .text { font-size: .9rem; margin-top: 4px; }
+  .rad16 { display: grid; grid-template-columns: repeat(16, minmax(0, 1fr)); gap: 3px; margin-top: 6px; }
+  .rad16 span { aspect-ratio: 1.25; border-radius: 3px; background: var(--slackt); }
+  .rad16 span.ja { background: var(--tand); }
+  .siffror { display: grid; grid-template-columns: repeat(16, minmax(0, 1fr)); gap: 3px; font-size: .65rem; color: var(--muted); text-align: center; margin-top: 2px; font-family: ui-monospace, Consolas, monospace; }
+  @media (max-width: 700px) { .kortlista { grid-template-columns: 1fr; } .kortlista > :nth-child(odd) { border-right: 0; } .kortlista .kolrubrik + .kolrubrik { display: none; } }
+
+  /* Stora rutnätet: 256 adresser */
+  .natet { display: grid; grid-template-columns: repeat(16, minmax(0, 1fr)); gap: 3px; margin: 10px 0; }
+  .natet span { aspect-ratio: 1; border-radius: 3px; background: var(--slackt); font: 9px ui-monospace, Consolas, monospace; color: transparent; display: flex; align-items: center; justify-content: center; cursor: default; }
+  .natet span.ja, .natet span.permit { background: var(--tand); }
+  .natet span.deny { background: var(--nekad); }
+  .natet span.osynlig { background: repeating-linear-gradient(45deg, var(--osynlig), var(--osynlig) 3px, var(--slackt) 3px, var(--slackt) 6px); }
+  .natet span:hover, .natet span.vald { outline: 2px solid var(--ink); outline-offset: 1px; color: #fff; }
+  @media (min-width: 700px) { .natet span { color: rgba(255,255,255,.85); } .natet span:not(.ja):not(.permit):not(.deny) { color: var(--muted); } }
+  .ytan { background: var(--card); border: 1px solid var(--line); border-top: 4px solid var(--accent); border-radius: 8px; padding: 16px; }
+  .ytan .falt { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .ytan label { display: block; font-size: .9rem; color: var(--muted); font-weight: 600; }
+  .ytan input, .ytan textarea { width: 100%; box-sizing: border-box; font: 16px ui-monospace, Consolas, monospace; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--ink); }
+  .ytan textarea { background: #1e1e1e; color: #dcdcdc; min-height: 120px; resize: vertical; font-size: 15px; line-height: 1.5; }
+  .ytan input:focus, .ytan textarea:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .snabb { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 4px; }
+  .snabb button { font: inherit; font-size: .9rem; padding: 6px 12px; min-height: 36px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--ink); cursor: pointer; }
+  .snabb button:hover { border-color: var(--accent); }
+  .info { min-height: 1.6em; font-weight: 600; margin: 4px 0; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: .9rem; color: var(--muted); margin: 6px 0; }
+  .legend i { display: inline-block; width: 16px; height: 13px; border-radius: 3px; vertical-align: -2px; margin-right: 6px; }
+  .radlista { width: 100%; }
+  .radlista td:nth-child(3) { white-space: nowrap; text-align: right; }
+  .radlista tr.skuggad td { color: var(--nej); }
+  .bitrad { font: .95rem ui-monospace, Consolas, monospace; }
+  .bitrad b { color: var(--tand); }
+</style>
+</head>
+<body>
+<header class="sidhuvud">SN26 Lektionsmaterial</header>
+<nav class="kurser"><a href="index.html" aria-current="true">Routing och Switching Bas</a></nav>
+<nav class="veckor"><a href="index.html" aria-current="true">Föreläsning 6 – Accesslistor</a></nav>
+<nav class="undermeny"><a href="accesslistor-presentation.html">Presentation Accesslistor</a><a href="index.html">Accesslistor</a><a href="vlan-routing-presentation.html">Presentation VLAN-routing</a><a href="utokade-acl-presentation.html">Presentation Utökade ACL:er</a><a href="wildcard-presentation.html">Presentation Wildcard-masker</a><a href="exempel-utokade-acl.html">Exempel Utökade ACL:er</a><a href="acl-visuellt.html" aria-current="page">ACL visuellt</a></nav>
+<main>
+
+<h1>ACL visuellt</h1>
+<p class="lead">Varje ruta är en adress. Grön ruta = adressen matchar. Se med egna ögon vad en wildcard-mask väljer ut – och vad en hel accesslista gör med alla adresser i ett nät.</p>
+
+<div class="box">
+<p><b>Innehåll</b></p>
+<ol>
+  <li><a href="#del1">Wildcard-masker som rutor</a></li>
+  <li><a href="#del2">Prova en egen mask</a></li>
+  <li><a href="#del3">En hel ACL som karta</a></li>
+  <li><a href="#del4">Vad kartan visar</a></li>
+</ol>
+</div>
+
+<h2 id="del1">1. Wildcard-masker som rutor</h2>
+<p>Raderna nedan visar den sista delen av adressen. De 16 rutorna är adresserna <b>.0 till .15</b>. Adressen framför masken är alltid <code>x.x.x.0</code>.</p>
+<p>Kom ihåg regeln: <b>0 = måste stämma, 1 = strunta i.</b> Varje 1:a i masken släpper fri en bit – och då tänds fler rutor.</p>
+<div class="kortlista" id="kort"></div>
+<p class="liten">Vänster: vanliga masker som motsvarar ett prefix – de tänder ett sammanhängande block. Höger: masker med hål – de tänder rutor utspridda i ett mönster. Höger sida fungerar på routern, men använd dem sällan.</p>
+<details>
+<summary>Varför tänder 0.0.0.6 just 0, 2, 4 och 6?</summary>
+<p>6 är <code>00000110</code>. Bara bitarna med värdet 4 och 2 är fria. Alla andra bitar måste vara 0. De adresser som går att bygga av 4 och 2 är 0, 2, 4 och 2 + 4 = 6.</p>
+</details>
+
+<h2 id="del2">2. Prova en egen mask</h2>
+<p>Skriv en adress och en wildcard-mask. Rutnätet visar alla 256 adresser i den sista delen – från <b>.0</b> uppe till vänster till <b>.255</b> nere till höger.</p>
+<div class="ytan" id="mask-yta">
+  <div class="falt">
+    <div><label for="m-adr">Adress</label><input id="m-adr" value="192.168.10.64" spellcheck="false" autocomplete="off"></div>
+    <div><label for="m-wc">Wildcard-mask</label><input id="m-wc" value="0.0.0.63" spellcheck="false" autocomplete="off"></div>
+  </div>
+  <div class="snabb" id="m-snabb">
+    <button type="button" data-a="192.168.10.0" data-w="0.0.0.255">0.0.0.255</button>
+    <button type="button" data-a="192.168.10.64" data-w="0.0.0.63">.64 0.0.0.63</button>
+    <button type="button" data-a="192.168.10.16" data-w="0.0.0.15">.16 0.0.0.15</button>
+    <button type="button" data-a="192.168.10.8" data-w="0.0.0.7">.8 0.0.0.7</button>
+    <button type="button" data-a="192.168.10.66" data-w="0.0.0.0">host .66</button>
+    <button type="button" data-a="192.168.10.0" data-w="0.0.0.254">Jämna: 0.0.0.254</button>
+    <button type="button" data-a="192.168.10.1" data-w="0.0.0.254">Udda: .1 0.0.0.254</button>
+  </div>
+  <p class="bitrad" id="m-bitar"></p>
+  <div class="natet" id="m-natet" aria-label="De 256 adresserna i sista oktetten"></div>
+  <p class="info" id="m-info"></p>
+</div>
+
+<h2 id="del3">3. En hel ACL som karta</h2>
+<p>Nu tar vi en hel standard-ACL och prövar <b>alla 256 adresser</b> i nätet 192.168.10.0/24 mot den. Varje ruta färgas efter den rad som fattar beslutet – första träff vinner.</p>
+<div class="legend"><span><i style="background:var(--tand)"></i>permit</span><span><i style="background:var(--nekad)"></i>deny</span><span><i style="background:repeating-linear-gradient(45deg,var(--osynlig),var(--osynlig) 3px,var(--slackt) 3px,var(--slackt) 6px)"></i>osynlig deny any – ingen rad matchade</span></div>
+<div class="ytan" id="acl-yta">
+  <label for="a-lista">Listan</label>
+  <textarea id="a-lista" spellcheck="false" autocomplete="off"></textarea>
+  <div class="snabb" id="a-snabb"></div>
+  <div class="natet" id="a-natet" aria-label="Alla adresser i 192.168.10.0/24"></div>
+  <p class="info" id="a-info">Peka på en ruta för att se vilken rad som bestämde.</p>
+  <div class="scroll"><table class="radlista" id="a-rader"></table></div>
+</div>
+
+<h2 id="del4">4. Vad kartan visar</h2>
+<div class="scroll"><table>
+  <tr><th>Du ser</th><th>Det betyder</th></tr>
+  <tr><td>En rad med <b>0 adresser</b></td><td>Raden är <b>skuggad</b> – en rad ovanför fångar redan allt den matchar. Prova exemplet "Fel ordning".</td></tr>
+  <tr><td><b>Randiga</b> rutor</td><td>Ingen rad matchade, och den osynliga <code>deny any</code> stoppar adressen. Prova "Glömt permit any".</td></tr>
+  <tr><td>Hela nätet grönt utom några rutor</td><td>Specifik deny först, bred permit sist – det vanliga mönstret.</td></tr>
+  <tr><td>Färgen ändras när du byter plats på två rader</td><td>Ordningen spelar roll. Samma rader kan ge helt olika resultat.</td></tr>
+</table></div>
+<p class="box">Kartan visar källadresser, precis som en standard-ACL ser dem. En utökad ACL tittar dessutom på destination, protokoll och port – men första träff och den osynliga <code>deny any</code> fungerar exakt likadant.</p>
+
+</main>
+<script src="ios.js"></script>
+<script>
+{
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const ipv = s => {
+    if (!s || !/^\d{1,3}(\.\d{1,3}){3}$/.test(s.trim())) return null;
+    const n = s.trim().split(".").map(Number);
+    return n.some(x => x > 255) ? null : ((n[0] * 16777216) + (n[1] << 16) + (n[2] << 8) + n[3]) >>> 0;
+  };
+  const ip = v => [v >>> 24, (v >>> 16) & 255, (v >>> 8) & 255, v & 255].join(".");
+  const bin8 = n => n.toString(2).padStart(8, "0");
+  const traff = (adr, a, w) => (((adr ^ a) & ~w) >>> 0) === 0;
+
+  // Hur en lista av tal skrivs kort: 0–15 eller 0, 2, 4, 6
+  const kort = nums => {
+    if (!nums.length) return "inget";
+    const delar = []; let s = nums[0], p = nums[0];
+    for (let i = 1; i <= nums.length; i++) {
+      if (nums[i] === p + 1) { p = nums[i]; continue; }
+      delar.push(s === p ? `${s}` : p === s + 1 ? `${s}, ${p}` : `${s}–${p}`);
+      s = p = nums[i];
+    }
+    return delar.join(", ");
+  };
+
+  // 1. Korten
+  const vanster = [[255, 24], [127, 25], [63, 26], [31, 27], [15, 28], [7, 29], [3, 30], [0, 32]];
+  const hoger = [6, 12, 11, 5, 10, 254, 1, 9];
+  const kortHtml = (m, pre) => {
+    const alla = []; for (let x = 0; x < 256; x++) if ((x & ~m & 255) === 0) alla.push(x);
+    const rutor = Array.from({ length: 16 }, (_, x) => `<span class="${(x & ~m & 255) === 0 ? "ja" : ""}" title=".${x}"></span>`).join("");
+    const text = pre !== undefined
+      ? (alla.length === 1 ? "Matchar: bara .0 – samma som host" : `Matchar: .${alla[0]}–.${alla[alla.length - 1]} (${alla.length} adresser)`)
+      : alla.length <= 16 ? `Matchar: ${kort(alla)}` : `Matchar ${alla.length} adresser: ${alla.slice(0, 6).join(", ")} …`;
+    return `<div class="kort"><div class="topp"><span class="mask">0.0.0.${m}</span>${pre !== undefined ? `<span class="prefix">/${pre}</span>` : `<span class="prefix">hål</span>`}</div>
+      <div class="bin">${bin8(m)}</div><div class="rad16">${rutor}</div><div class="text">${text}</div></div>`;
+  };
+  let k = `<div class="kolrubrik">Vanliga masker</div><div class="kolrubrik">Masker med hål</div>`;
+  for (let i = 0; i < vanster.length; i++) k += kortHtml(vanster[i][0], vanster[i][1]) + kortHtml(hoger[i]);
+  $("kort").innerHTML = k;
+
+  // 2. Egen mask
+  const madr = $("m-adr"), mwc = $("m-wc");
+  const rutnat = el => { el.innerHTML = Array.from({ length: 256 }, (_, x) => `<span data-x="${x}">${x}</span>`).join(""); return [...el.children]; };
+  const mrutor = rutnat($("m-natet"));
+  function mask() {
+    const a = ipv(madr.value), w = ipv(mwc.value);
+    if (a === null || w === null) { $("m-info").textContent = "Skriv adress och mask som fyra tal, t.ex. 192.168.10.64 och 0.0.0.63."; mrutor.forEach(r => r.className = ""); $("m-bitar").textContent = ""; return; }
+    const bas = (a & 0xFFFFFF00) >>> 0;
+    const lista = [];
+    mrutor.forEach((r, x) => { const ja = traff((bas | x) >>> 0, a, w); r.className = ja ? "ja" : ""; if (ja) lista.push(x); });
+    const ao = a & 255, wo = w & 255;
+    let monster = ""; for (let b = 7; b >= 0; b--) monster += ((wo >> b) & 1) ? "x" : `<b>${(ao >> b) & 1}</b>`;
+    $("m-bitar").innerHTML = `Sista delen: adress ${bin8(ao)} · mask ${bin8(wo)} · måste stämma ${monster}`;
+    const ovre = ((w >>> 8) !== 0);
+    $("m-info").textContent = (lista.length ? `${lista.length} av 256 rutor tänds: ${kort(lista).length <= 90 ? kort(lista) : kort(lista).slice(0, 80) + " …"}` : "Inga rutor tänds.")
+      + (ovre ? " (Masken släpper också fri bitar i de första tre delarna – rutnätet visar bara den sista.)" : "")
+      + (((a & w) >>> 0) !== 0 ? ` Obs: adressen ligger inte på en gräns – routern visar ${ip((a & ~w) >>> 0)}.` : "");
+  }
+  [madr, mwc].forEach(e => e.addEventListener("input", mask));
+  $("m-snabb").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; madr.value = b.dataset.a; mwc.value = b.dataset.w; mask(); });
+  mask();
+
+  // 3. Hel ACL som karta
+  const NAT = ipv("192.168.10.0");
+  const EXEMPEL = {
+    "Stoppa en dator": "deny host 192.168.10.66\npermit 192.168.10.0 0.0.0.255",
+    "Fel ordning": "permit 192.168.10.0 0.0.0.255\ndeny host 192.168.10.66",
+    "Utom .64–.127": "deny 192.168.10.64 0.0.0.63\npermit 192.168.10.0 0.0.0.255",
+    "Glömt permit any": "deny 192.168.10.64 0.0.0.63",
+    "Bara första halvan": "permit 192.168.10.0 0.0.0.127",
+    "Flera block": "deny 192.168.10.0 0.0.0.15\npermit 192.168.10.0 0.0.0.63\ndeny 192.168.10.128 0.0.0.127\npermit any",
+    "Udda nekas": "deny 192.168.10.1 0.0.0.254\npermit any",
+  };
+  const lista = $("a-lista"), arutor = rutnat($("a-natet"));
+  let senast = [];
+
+  function tolka(text) {
+    const ok = [], fel = [];
+    text.split("\n").forEach(r => {
+      const t = r.trim().toLowerCase().replace(/^access-list\s+\d+\s+/, "").replace(/^\d+\s+/, "");
+      if (!t || t.startsWith("!") || t.startsWith("remark") || t.startsWith("ip access-list")) return;
+      const tok = t.split(/\s+/);
+      const action = tok[0];
+      if (action !== "permit" && action !== "deny") { fel.push(`${r.trim()} – ska börja med permit eller deny`); return; }
+      let a, w;
+      if (tok[1] === "any") { a = 0; w = 0xFFFFFFFF; }
+      else if (tok[1] === "host") { a = ipv(tok[2] || ""); w = 0; }
+      else { a = ipv(tok[1] || ""); w = tok[2] ? ipv(tok[2]) : 0; }
+      if (a === null || w === null) { fel.push(`${r.trim()} – adressen eller masken går inte att läsa`); return; }
+      ok.push({ action, a, w, text: r.trim().replace(/^access-list\s+\d+\s+/i, ""), antal: 0 });
+    });
+    return { ok, fel };
+  }
+
+  function karta() {
+    const { ok, fel } = tolka(lista.value);
+    senast = Array(256);
+    let osynlig = 0;
+    arutor.forEach((r, x) => {
+      const adr = (NAT | x) >>> 0;
+      const n = ok.findIndex(rad => traff(adr, rad.a, rad.w));
+      if (n >= 0) { ok[n].antal++; r.className = ok[n].action; senast[x] = n; }
+      else { r.className = "osynlig"; senast[x] = -1; osynlig++; }
+    });
+    const rader = ok.map((r, n) => `<tr class="${r.antal === 0 ? "skuggad" : ""}"><td>${(n + 1) * 10}</td><td><code>${esc(r.text)}</code></td><td>${r.antal === 0 ? "0 adresser – skuggad eller utanför nätet" : r.antal + (r.antal === 1 ? " adress" : " adresser")}</td></tr>`);
+    rader.push(`<tr><td></td><td><code>deny any</code> (osynlig)</td><td>${osynlig} ${osynlig === 1 ? "adress" : "adresser"}</td></tr>`);
+    $("a-rader").innerHTML = `<tr><th>Nr</th><th>Rad</th><th>Beslutar för</th></tr>` + rader.join("") +
+      (fel.length ? `<tr><td colspan="3" class="fungerarinte">Gick inte att läsa: ${fel.map(esc).join("; ")}</td></tr>` : "");
+    karta.ok = ok;
+    $("a-info").textContent = "Peka på en ruta för att se vilken rad som bestämde.";
+  }
+  const visa = x => {
+    const n = senast[x], adr = ip((NAT | x) >>> 0);
+    arutor.forEach((r, i) => r.classList.toggle("vald", i === x));
+    $("a-info").textContent = n >= 0
+      ? `${adr} → rad ${(n + 1) * 10}: ${karta.ok[n].action === "permit" ? "släpps igenom" : "stoppas"} (${karta.ok[n].text})`
+      : `${adr} → ingen rad matchade – den osynliga deny any stoppar den`;
+  };
+  $("a-natet").addEventListener("mouseover", e => { const s = e.target.closest("span"); if (s) visa(+s.dataset.x); });
+  $("a-natet").addEventListener("click", e => { const s = e.target.closest("span"); if (s) visa(+s.dataset.x); });
+  lista.addEventListener("input", karta);
+  $("a-snabb").innerHTML = Object.keys(EXEMPEL).map(n => `<button type="button">${esc(n)}</button>`).join("");
+  $("a-snabb").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; lista.value = EXEMPEL[b.textContent]; karta(); });
+  lista.value = EXEMPEL["Stoppa en dator"];
+  karta();
+}
+</script>
+</body>
+</html>
