@@ -159,6 +159,18 @@
 </div>
 <p class="liten">Klienterna skickar från en slumpad hög källport (här 50000), så källporten spelar bara roll om du skriver en port efter källan. Ping är ICMP-typen <code>echo</code>.</p>
 
+<h2 id="del6">6. Vad tabellen visar</h2>
+<div class="scroll"><table>
+  <tr><th>Du ser</th><th>Det betyder</th></tr>
+  <tr><td>En hel <b>rad</b> i samma färg</td><td>Raden i listan styr på <b>källan</b>, t.ex. <code>deny ip host 192.168.10.66 any</code>. Prova "Stoppa en dator".</td></tr>
+  <tr><td>En hel <b>kolumn</b> i samma färg</td><td>Raden i listan styr på <b>tjänsten</b> – destination, protokoll och port – oavsett vem som skickar. Prova "Stoppa ping".</td></tr>
+  <tr><td>Enstaka rutor</td><td>Raden är specifik i flera fält samtidigt: en källa till en tjänst. Prova "Bara admin fjärrstyr".</td></tr>
+  <tr><td>DNS är <b>randig</b> fast listan har <code>eq 53</code></td><td>Fel protokoll. DNS-frågor går med <b>udp</b>, och en <code>tcp</code>-rad matchar aldrig ett udp-paket. Prova "DNS med tcp".</td></tr>
+  <tr><td>En rad med <b>0 paket</b></td><td>Raden är skuggad av en bredare rad ovanför – eller så har källa och destination bytt plats. Prova "Fel ordning" och "Källa och mål bytt".</td></tr>
+  <tr><td>Nästan allt <b>randigt</b></td><td>Listan har bara deny-rader. Den osynliga <code>deny ip any any</code> stoppar resten. Prova "Glömt permit".</td></tr>
+</table></div>
+<p class="box">Tumregel: sätt en utökad ACL <b>nära källan</b>. Den pekar ut både källa och destination, så den stoppar bara rätt trafik – och paketen behöver inte färdas genom hela nätet innan de kastas.</p>
+
 </main>
 <script src="ios.js"></script>
 <script>
