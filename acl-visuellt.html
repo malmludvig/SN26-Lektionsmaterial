@@ -51,6 +51,25 @@
   .radlista tr.skuggad td { color: var(--nej); }
   .bitrad { font: .95rem ui-monospace, Consolas, monospace; }
   .bitrad b { color: var(--tand); }
+
+  /* Utökad ACL: källor × tjänster */
+  .matris { border-collapse: separate; border-spacing: 3px; background: transparent; width: 100%; margin: 10px 0; }
+  .matris th, .matris td { border: 0; padding: 4px 6px; }
+  .matris thead th { font-size: .8rem; text-align: center; line-height: 1.25; border-radius: 4px; }
+  .matris thead th small { display: block; font: .72rem ui-monospace, Consolas, monospace; opacity: .8; }
+  .matris thead th.tom { background: transparent; }
+  .matris tbody th { background: transparent; color: var(--ink); font-size: .85rem; white-space: nowrap; text-align: left; }
+  .matris tbody th small { display: block; color: var(--muted); font: .78rem ui-monospace, Consolas, monospace; }
+  .matris td { background: var(--slackt); border-radius: 4px; text-align: center; font: 700 .85rem ui-monospace, Consolas, monospace; color: #fff; min-width: 44px; height: 40px; cursor: default; }
+  .matris td.permit { background: var(--tand); }
+  .matris td.deny { background: var(--nekad); }
+  .matris td.osynlig { background: repeating-linear-gradient(45deg, var(--osynlig), var(--osynlig) 3px, var(--slackt) 3px, var(--slackt) 6px); color: var(--ink); }
+  .matris td:hover, .matris td.vald { outline: 2px solid var(--ink); outline-offset: 1px; }
+  .steg { list-style: none; padding: 0; margin: 6px 0 0; font-size: .92rem; font-weight: 400; }
+  .steg li { padding: 2px 0; color: var(--muted); }
+  .steg li.beslut { color: var(--ink); font-weight: 700; }
+  .steg code { white-space: normal; overflow-wrap: anywhere; }
+  #u-lista { min-height: 150px; }
 </style>
 </head>
 <body>
@@ -125,6 +144,20 @@
   <tr><td>Färgen ändras när du byter plats på två rader</td><td>Ordningen spelar roll. Samma rader kan ge helt olika resultat.</td></tr>
 </table></div>
 <p class="box">Kartan visar källadresser, precis som en standard-ACL ser dem. En utökad ACL tittar dessutom på destination, protokoll och port – men första träff och den osynliga <code>deny any</code> fungerar exakt likadant.</p>
+
+<h2 id="del5">5. Utökade ACL:er som tabell</h2>
+<p>En utökad ACL tittar på fyra saker: <b>protokoll, källa, destination och port</b>. Då räcker inte ett rutnät med adresser. Här är varje ruta i stället <b>ett paket</b>: raden säger vem som skickar, kolumnen säger vad paketet vill nå.</p>
+<p>Adresserna är desamma som på sidan <a href="exempel-utokade-acl.html">Exempel Utökade ACL:er</a>: LAN A är <code>192.168.10.0/24</code>, gästerna i LAN B är <code>192.168.20.0/24</code> och servrarna står i <code>10.0.0.0/24</code>. Siffran i rutan är raden som fattade beslutet.</p>
+<div class="legend"><span><i style="background:var(--tand)"></i>permit</span><span><i style="background:var(--nekad)"></i>deny</span><span><i style="background:repeating-linear-gradient(45deg,var(--osynlig),var(--osynlig) 3px,var(--slackt) 3px,var(--slackt) 6px)"></i>osynlig deny any – ingen rad matchade</span></div>
+<div class="ytan" id="u-yta">
+  <label for="u-lista">Listan</label>
+  <textarea id="u-lista" spellcheck="false" autocomplete="off"></textarea>
+  <div class="snabb" id="u-snabb"></div>
+  <div class="scroll"><table class="matris" id="u-matris" aria-label="Paket från varje källa till varje tjänst"></table></div>
+  <div class="info" id="u-info">Peka på en ruta för att se hur paketet prövas rad för rad.</div>
+  <div class="scroll"><table class="radlista" id="u-rader"></table></div>
+</div>
+<p class="liten">Klienterna skickar från en slumpad hög källport (här 50000), så källporten spelar bara roll om du skriver en port efter källan. Ping är ICMP-typen <code>echo</code>.</p>
 
 </main>
 <script src="ios.js"></script>
@@ -254,6 +287,174 @@
   $("a-snabb").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; lista.value = EXEMPEL[b.textContent]; karta(); });
   lista.value = EXEMPEL["Stoppa en dator"];
   karta();
+
+  // 5. Utökad ACL: varje ruta är ett paket
+  const PORTNAMN = { www: 80, telnet: 23, domain: 53, smtp: 25, ftp: 21, "ftp-data": 20, bootps: 67, bootpc: 68, ntp: 123, snmp: 161, tftp: 69, pop3: 110 };
+  const ICMPTYP = ["echo", "echo-reply", "unreachable", "time-exceeded"];
+  const PROTO = ["ip", "tcp", "udp", "icmp"];
+  const OPS = ["eq", "neq", "gt", "lt", "range"];
+  const port = t => t == null ? null : /^\d+$/.test(t) && +t <= 65535 ? +t : (t in PORTNAMN ? PORTNAMN[t] : null);
+
+  function tolkaUtokad(rad) {
+    const tok = rad.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    if (!tok.length || tok[0].startsWith("!")) return null;
+    if (tok[0] === "interface" || (tok[0] === "ip" && (tok[1] === "access-list" || tok[1] === "access-group"))) return null;
+    let i = 0;
+    if (tok[0] === "access-list") i = 2;
+    if (/^\d+$/.test(tok[i])) i++;
+    if (tok[i] === "remark" || tok[i] === undefined) return null;
+    const fel = m => { throw new Error(m); };
+    const action = tok[i++];
+    if (action !== "permit" && action !== "deny") fel("ska börja med permit eller deny");
+    const proto = tok[i++];
+    if (!PROTO.includes(proto)) fel(`"${proto ?? ""}" är inget protokoll här (ip, tcp, udp, icmp)`);
+    const adr = vad => {
+      const t = tok[i];
+      if (!t) fel(`${vad} saknas`);
+      if (t === "any") { i++; return { a: 0, w: 0xFFFFFFFF }; }
+      if (t === "host") { const a = ipv(tok[i + 1]); if (a === null) fel("adress saknas efter host"); i += 2; return { a, w: 0 }; }
+      const a = ipv(t), w = ipv(tok[i + 1] || "");
+      if (a === null) fel(`"${t}" är ingen adress (${vad.toLowerCase()})`);
+      if (w === null) fel(`wildcard-mask saknas efter ${t} – i en utökad lista måste den stå med`);
+      i += 2; return { a, w };
+    };
+    const portspec = () => {
+      const op = tok[i];
+      if (!OPS.includes(op)) return null;
+      if (proto !== "tcp" && proto !== "udp") fel(`portar går bara att ange för tcp och udp, inte ${proto}`);
+      i++;
+      const v = [];
+      if (op === "range") { v.push(port(tok[i]), port(tok[i + 1])); if (v.includes(null)) fel("range behöver två portar"); i += 2; }
+      else {
+        while (port(tok[i]) !== null && (v.length === 0 || op === "eq" || op === "neq")) { v.push(port(tok[i])); i++; }
+        if (!v.length) fel(`portnummer saknas efter ${op}`);
+      }
+      return { op, v };
+    };
+    const src = adr("Källa"), sport = portspec(), dst = adr("Destination"), dport = portspec();
+    let est = false, icmp = null;
+    while (i < tok.length) {
+      const t = tok[i++];
+      if (t === "log" || t === "log-input") continue;
+      if (t === "established") { if (proto !== "tcp") fel("established fungerar bara med tcp"); est = true; continue; }
+      if (ICMPTYP.includes(t)) { if (proto !== "icmp") fel(`${t} är en ICMP-typ och kräver protokollet icmp`); icmp = t; continue; }
+      fel(`okänt ord: "${t}"`);
+    }
+    return { action, proto, src, sport, dst, dport, est, icmp, text: rad.trim().replace(/^access-list\s+\d+\s+/i, "").replace(/^\d+\s+/, ""), antal: 0 };
+  }
+
+  const portOk = (s, p) => {
+    if (!s) return true;
+    if (p === null) return false;
+    switch (s.op) {
+      case "eq": return s.v.includes(p);
+      case "neq": return !s.v.includes(p);
+      case "gt": return p > s.v[0];
+      case "lt": return p < s.v[0];
+      case "range": return p >= s.v[0] && p <= s.v[1];
+    }
+  };
+  // null = raden matchar, annars skälet till att den inte gör det
+  function prova(r, p) {
+    if (r.proto !== "ip" && r.proto !== p.proto) return `paketet är ${p.proto}, raden gäller ${r.proto}`;
+    if (!traff(p.src, r.src.a, r.src.w)) return "källadressen stämmer inte";
+    if (r.sport && !portOk(r.sport, p.sport)) return `källporten ${p.sport ?? "–"} stämmer inte`;
+    if (!traff(p.dst, r.dst.a, r.dst.w)) return "destinationen stämmer inte";
+    if (r.dport && !portOk(r.dport, p.dport)) return `destinationsporten ${p.dport ?? "–"} stämmer inte`;
+    if (r.est) return "established kräver svarstrafik – det här är ett nytt paket";
+    if (r.icmp && r.icmp !== p.icmp) return `ICMP-typen är ${p.icmp}, raden gäller ${r.icmp}`;
+    return null;
+  }
+
+  const KALLOR = [
+    { namn: "Admindatorn", ip: "192.168.10.5" },
+    { namn: "Personal", ip: "192.168.10.20" },
+    { namn: "Personal", ip: "192.168.10.66" },
+    { namn: "Gäst", ip: "192.168.20.30" },
+    { namn: "Gäst", ip: "192.168.20.31" },
+  ];
+  const SERVRAR = [
+    { namn: "Webbservern", ip: "10.0.0.10", tjanster: [["HTTP", "tcp", 80], ["HTTPS", "tcp", 443], ["SSH", "tcp", 22], ["Ping", "icmp"]] },
+    { namn: "Fjärrskrivbord", ip: "10.0.0.20", tjanster: [["RDP", "tcp", 3389]] },
+    { namn: "Databas", ip: "10.0.0.30", tjanster: [["SQL", "tcp", 1433]] },
+    { namn: "DNS-servern", ip: "10.0.0.53", tjanster: [["DNS", "udp", 53], ["Ping", "icmp"]] },
+  ];
+  const KOLUMNER = SERVRAR.flatMap(s => s.tjanster.map(([namn, proto, dport]) => ({ server: s, namn, proto, dport: dport ?? null })));
+  const paket = (k, c) => ({
+    src: ipv(k.ip), dst: ipv(c.server.ip), proto: c.proto,
+    sport: c.proto === "icmp" ? null : 50000, dport: c.dport, icmp: c.proto === "icmp" ? "echo" : null,
+  });
+  const paketText = (k, c) => `${k.ip} → ${c.server.ip} ${c.proto}${c.dport !== null ? " " + c.dport : " echo"} (${c.namn})`;
+
+  const UEX = {
+    "Gäster bara webb": "permit tcp 192.168.20.0 0.0.0.255 host 10.0.0.10 eq 80\npermit tcp 192.168.20.0 0.0.0.255 host 10.0.0.10 eq 443\ndeny ip 192.168.20.0 0.0.0.255 any\npermit ip any any",
+    "Bara webb": "permit tcp any host 10.0.0.10 eq 80\npermit tcp any host 10.0.0.10 eq 443",
+    "Bara admin fjärrstyr": "permit tcp host 192.168.10.5 host 10.0.0.10 eq 22\npermit tcp host 192.168.10.5 host 10.0.0.20 eq 3389\ndeny tcp any host 10.0.0.10 eq 22\ndeny tcp any host 10.0.0.20 eq 3389\npermit ip any any",
+    "Stoppa ping": "deny icmp any any echo\npermit ip any any",
+    "Stoppa en dator": "deny ip host 192.168.10.66 any\npermit ip any any",
+    "DNS med tcp": "permit tcp any host 10.0.0.53 eq 53\npermit tcp any host 10.0.0.10 eq 80\npermit tcp any host 10.0.0.10 eq 443",
+    "Fel ordning": "permit ip any any\ndeny tcp 192.168.20.0 0.0.0.255 host 10.0.0.30 eq 1433",
+    "Källa och mål bytt": "deny tcp host 10.0.0.30 eq 1433 192.168.20.0 0.0.0.255\npermit ip any any",
+    "Glömt permit": "deny tcp 192.168.20.0 0.0.0.255 host 10.0.0.30 eq 1433",
+  };
+
+  const ulista = $("u-lista");
+  let uok = [], ubeslut = [];
+  function rita() {
+    const ok = [], fel = [];
+    ulista.value.split("\n").forEach(r => {
+      try { const t = tolkaUtokad(r); if (t) ok.push(t); }
+      catch (e) { fel.push(`${r.trim()} – ${e.message}`); }
+    });
+    let osynlig = 0;
+    ubeslut = KALLOR.map(k => KOLUMNER.map(c => {
+      const p = paket(k, c);
+      const n = ok.findIndex(r => prova(r, p) === null);
+      if (n >= 0) ok[n].antal++; else osynlig++;
+      return n;
+    }));
+    uok = ok;
+    let h = `<thead><tr><th class="tom" rowspan="2"></th>${SERVRAR.map(s => `<th colspan="${s.tjanster.length}">${esc(s.namn)}<small>${s.ip}</small></th>`).join("")}</tr>`;
+    h += `<tr>${KOLUMNER.map(c => `<th>${c.namn}<small>${c.proto}${c.dport !== null ? " " + c.dport : ""}</small></th>`).join("")}</tr></thead><tbody>`;
+    KALLOR.forEach((k, ki) => {
+      h += `<tr><th>${esc(k.namn)}<small>${k.ip}</small></th>`;
+      KOLUMNER.forEach((c, ci) => {
+        const n = ubeslut[ki][ci];
+        h += n >= 0
+          ? `<td class="${ok[n].action}" data-k="${ki}" data-c="${ci}">${(n + 1) * 10}</td>`
+          : `<td class="osynlig" data-k="${ki}" data-c="${ci}">–</td>`;
+      });
+      h += "</tr>";
+    });
+    $("u-matris").innerHTML = h + "</tbody>";
+    const total = KALLOR.length * KOLUMNER.length;
+    const rader = ok.map((r, n) => `<tr class="${r.antal === 0 ? "skuggad" : ""}"><td>${(n + 1) * 10}</td><td><code>${esc(r.text)}</code></td><td>${r.antal === 0 ? "0 paket – skuggad eller matchar inget" : r.antal + " paket"}</td></tr>`);
+    rader.push(`<tr><td></td><td><code>deny ip any any</code> (osynlig)</td><td>${osynlig} paket</td></tr>`);
+    $("u-rader").innerHTML = `<tr><th>Nr</th><th>Rad</th><th>Beslutar för (av ${total})</th></tr>` + rader.join("") +
+      (fel.length ? `<tr><td colspan="3" class="fungerarinte">Gick inte att läsa: ${fel.map(esc).join("; ")}</td></tr>` : "");
+    $("u-info").textContent = "Peka på en ruta för att se hur paketet prövas rad för rad.";
+  }
+  function forklara(ki, ci) {
+    const k = KALLOR[ki], c = KOLUMNER[ci], p = paket(k, c), n = ubeslut[ki][ci];
+    $("u-matris").querySelectorAll("td").forEach(td => td.classList.toggle("vald", +td.dataset.k === ki && +td.dataset.c === ci));
+    const steg = [];
+    for (let i = 0; i < uok.length; i++) {
+      const skal = prova(uok[i], p);
+      if (skal) { steg.push(`<li>Rad ${(i + 1) * 10} <code>${esc(uok[i].text)}</code> – ${esc(skal)}</li>`); continue; }
+      steg.push(`<li class="beslut">Rad ${(i + 1) * 10} <code>${esc(uok[i].text)}</code> – träff: ${uok[i].action === "permit" ? "släpps igenom" : "stoppas"}</li>`);
+      break;
+    }
+    if (n < 0) steg.push(`<li class="beslut">Osynlig <code>deny ip any any</code> – ingen rad matchade, paketet stoppas</li>`);
+    $("u-info").innerHTML = `${esc(paketText(k, c))}<ol class="steg">${steg.join("")}</ol>`;
+  }
+  const valj = e => { const td = e.target.closest("td[data-k]"); if (td) forklara(+td.dataset.k, +td.dataset.c); };
+  $("u-matris").addEventListener("mouseover", valj);
+  $("u-matris").addEventListener("click", valj);
+  ulista.addEventListener("input", rita);
+  $("u-snabb").innerHTML = Object.keys(UEX).map(n => `<button type="button">${esc(n)}</button>`).join("");
+  $("u-snabb").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; ulista.value = UEX[b.textContent]; rita(); });
+  ulista.value = UEX["Gäster bara webb"];
+  rita();
 }
 </script>
 </body>
