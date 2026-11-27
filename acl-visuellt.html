@@ -248,6 +248,15 @@
     "Bara första halvan": "permit 192.168.10.0 0.0.0.127",
     "Flera block": "deny 192.168.10.0 0.0.0.15\npermit 192.168.10.0 0.0.0.63\ndeny 192.168.10.128 0.0.0.127\npermit any",
     "Udda nekas": "deny 192.168.10.1 0.0.0.254\npermit any",
+    "Bara en dator": "permit host 192.168.10.66",
+    "Två datorer stoppas": "deny host 192.168.10.10\ndeny host 192.168.10.20\npermit any",
+    "Andra halvan nekas": "deny 192.168.10.128 0.0.0.127\npermit any",
+    "Ett /28-block": "permit 192.168.10.32 0.0.0.15",
+    "Tre zoner": "permit 192.168.10.0 0.0.0.63\ndeny 192.168.10.64 0.0.0.63\npermit 192.168.10.128 0.0.0.63",
+    "Var fjärde nekas": "deny 192.168.10.0 0.0.0.252\npermit any",
+    "Inte på gräns": "deny 192.168.10.70 0.0.0.15\npermit any",
+    "Onödig rad": "deny 192.168.10.0 0.0.0.127\ndeny host 192.168.10.5\npermit any",
+    "Fel nät": "permit 192.168.20.0 0.0.0.255",
   };
   const lista = $("a-lista"), arutor = rutnat($("a-natet"));
   let senast = [];
