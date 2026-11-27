@@ -8,7 +8,6 @@ Lektionsmaterial för kursen **Routing och Switching Bas** – föreläsning 6, 
 | --- | --- |
 | `index.html` | Accesslistor – lektionssidan, med wildcard-räknare |
 | `accesslistor-presentation.html` | Presentation Accesslistor (förmiddag) |
-| `vlan-routing-presentation.html` | Presentation VLAN-routing (eftermiddagens övning) |
 | `utokade-acl-presentation.html` | Presentation Utökade ACL:er, med paketsimulator och övningar |
 | `wildcard-presentation.html` | Presentation Wildcard-masker, med tränare |
 | `exempel-utokade-acl.html` | Exempel på utökade ACL:er, från en rad till hela listor |
