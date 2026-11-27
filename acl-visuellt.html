@@ -144,6 +144,8 @@
   <tr><td><b>Randiga</b> rutor</td><td>Ingen rad matchade, och den osynliga <code>deny any</code> stoppar adressen. Prova "Glömt permit any".</td></tr>
   <tr><td>Hela nätet grönt utom några rutor</td><td>Specifik deny först, bred permit sist – det vanliga mönstret.</td></tr>
   <tr><td>Färgen ändras när du byter plats på två rader</td><td>Ordningen spelar roll. Samma rader kan ge helt olika resultat.</td></tr>
+  <tr><td>En rad matchar ett block du inte skrev</td><td>Adressen ligger inte på en gräns. Routern nollar de fria bitarna – <code>.70 0.0.0.15</code> blir <code>.64–.79</code>. Prova "Inte på gräns".</td></tr>
+  <tr><td>Allt randigt och raden har 0 adresser</td><td>Raden gäller ett annat nät än det vi prövar. Prova "Fel nät".</td></tr>
 </table></div>
 <p class="box">Kartan visar källadresser, precis som en standard-ACL ser dem. En utökad ACL tittar dessutom på destination, protokoll och port – men första träff och den osynliga <code>deny any</code> fungerar exakt likadant. Det ser du i <a href="#del5">del 5</a>.</p>
 
