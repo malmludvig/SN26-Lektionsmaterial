@@ -70,6 +70,7 @@
   .steg li.beslut { color: var(--ink); font-weight: 700; }
   .steg code { white-space: normal; overflow-wrap: anywhere; }
   #u-lista { min-height: 150px; }
+
   /* 3.5: utökad ACL som karta – valt paket */
   .snabb button.aktiv { border-color: var(--accent); color: var(--accent); font-weight: 700; background: color-mix(in srgb, var(--accent) 10%, var(--bg)); }
   .valrad { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0 0; }
@@ -141,6 +142,21 @@
   <div class="natet" id="a-natet" aria-label="Alla adresser i 192.168.10.0/24"></div>
   <p class="info" id="a-info">Peka på en ruta för att se vilken rad som bestämde.</p>
   <div class="scroll"><table class="radlista" id="a-rader"></table></div>
+</div>
+
+<h2 id="del3b">3.5 En hel utökad ACL som karta</h2>
+<p>Samma karta, men nu med en <b>utökad</b> ACL. Varje ruta är fortfarande en avsändare i nätet. Skillnaden är att en utökad lista också frågar <b>vart</b> paketet ska och <b>vilken tjänst</b> det gäller. Därför väljer du först vilket paket alla 256 datorer skickar.</p>
+<p>Byt tjänst och se kartan ändras – samma lista ger olika svar för olika paket. Servrarna är desamma som på sidan <a href="exempel-utokade-acl.html">Exempel Utökade ACL:er</a>.</p>
+<div class="legend"><span><i style="background:var(--tand)"></i>permit</span><span><i style="background:var(--nekad)"></i>deny</span><span><i style="background:repeating-linear-gradient(45deg,var(--osynlig),var(--osynlig) 3px,var(--slackt) 3px,var(--slackt) 6px)"></i>osynlig deny ip any any – ingen rad matchade</span></div>
+<div class="ytan" id="k-yta">
+  <label for="k-lista">Listan</label>
+  <textarea id="k-lista" spellcheck="false" autocomplete="off"></textarea>
+  <div class="snabb" id="k-snabb"></div>
+  <div class="valrad"><b>Från</b><div class="snabb" id="k-kalla"></div></div>
+  <div class="valrad"><b>Paketet</b><div class="snabb" id="k-tjanst"></div></div>
+  <div class="natet" id="k-natet" aria-label="Alla avsändare i källnätet"></div>
+  <div class="info" id="k-info"></div>
+  <div class="scroll"><table class="radlista" id="k-rader"></table></div>
 </div>
 
 <h2 id="del4">4. Vad kartan visar</h2>
@@ -486,6 +502,87 @@
   $("u-snabb").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; ulista.value = UEX[b.textContent]; rita(); });
   ulista.value = UEX["Gäster bara webb"];
   rita();
+
+  // 3.5 Utökad ACL som karta: alla 256 avsändare skickar samma paket
+  const KNAT = { A: { namn: "LAN A", nat: "192.168.10.0/24", bas: ipv("192.168.10.0") }, B: { namn: "LAN B, gäster", nat: "192.168.20.0/24", bas: ipv("192.168.20.0") } };
+  // [listan, tjänst som visas först (index i KOLUMNER), källnät]
+  const KEX = {
+    "Admin får SSH": ["permit tcp host 192.168.10.5 host 10.0.0.10 eq 22\ndeny tcp any host 10.0.0.10 eq 22\npermit ip any any", 2, "A"],
+    "Övre halvan utan webb": ["deny tcp 192.168.10.128 0.0.0.127 host 10.0.0.10 eq 80\ndeny tcp 192.168.10.128 0.0.0.127 host 10.0.0.10 eq 443\npermit ip any any", 0, "A"],
+    "Bara webb": ["permit tcp any host 10.0.0.10 eq 80\npermit tcp any host 10.0.0.10 eq 443", 2, "A"],
+    "Stoppa ping": ["deny icmp any any echo\npermit ip any any", 3, "A"],
+    "Ping bara till DNS": ["permit icmp any host 10.0.0.53 echo\ndeny icmp any any\npermit ip any any", 3, "A"],
+    "Databas för .0–.63": ["permit tcp 192.168.10.0 0.0.0.63 host 10.0.0.30 eq 1433\ndeny tcp any host 10.0.0.30 eq 1433\npermit ip any any", 5, "A"],
+    "RDP för udda": ["permit tcp 192.168.10.1 0.0.0.254 host 10.0.0.20 eq 3389\ndeny tcp any host 10.0.0.20 eq 3389\npermit ip any any", 4, "A"],
+    "DNS med udp": ["permit udp any host 10.0.0.53 eq domain\ndeny ip any host 10.0.0.53\npermit ip any any", 6, "A"],
+    "DNS med tcp": ["permit tcp any host 10.0.0.53 eq domain\ndeny ip any host 10.0.0.53\npermit ip any any", 6, "A"],
+    "Gäster bara webb": ["permit tcp 192.168.20.0 0.0.0.255 host 10.0.0.10 eq 80\npermit tcp 192.168.20.0 0.0.0.255 host 10.0.0.10 eq 443\ndeny ip 192.168.20.0 0.0.0.255 any\npermit ip any any", 5, "B"],
+    "Stoppa en dator": ["deny ip host 192.168.10.66 any\npermit ip any any", 0, "A"],
+    "Höga portar": ["permit tcp any 10.0.0.0 0.0.0.255 gt 1023\ndeny tcp any 10.0.0.0 0.0.0.255\npermit ip any any", 0, "A"],
+    "Fel ordning": ["permit ip any any\ndeny tcp any host 10.0.0.10 eq 22", 2, "A"],
+    "Källa och mål bytt": ["deny tcp host 10.0.0.30 eq 1433 192.168.10.0 0.0.0.255\npermit ip any any", 5, "A"],
+    "Glömt permit": ["deny tcp 192.168.10.64 0.0.0.63 any eq 22", 2, "A"],
+  };
+  const klista = $("k-lista"), krutor = rutnat($("k-natet"));
+  let kc = 2, kn = "A", kok = [], kbeslut = [];
+  const kpaket = x => {
+    const c = KOLUMNER[kc];
+    return { src: (KNAT[kn].bas | x) >>> 0, dst: ipv(c.server.ip), proto: c.proto, sport: c.proto === "icmp" ? null : 50000, dport: c.dport, icmp: c.proto === "icmp" ? "echo" : null };
+  };
+  const tjanstText = c => `${c.proto}${c.dport !== null ? " " + c.dport : " echo"} till ${c.server.ip} (${c.namn})`;
+  const kStandardInfo = () => `Alla i ${KNAT[kn].nat} skickar ${tjanstText(KOLUMNER[kc])}. Peka på en ruta för att se hur paketet prövas.`;
+
+  function kRita() {
+    const ok = [], fel = [];
+    klista.value.split("\n").forEach(r => {
+      try { const t = tolkaUtokad(r); if (t) ok.push(t); }
+      catch (e) { fel.push(`${r.trim()} – ${e.message}`); }
+    });
+    let osynlig = 0;
+    kbeslut = krutor.map((r, x) => {
+      const p = kpaket(x);
+      const n = ok.findIndex(rad => prova(rad, p) === null);
+      if (n >= 0) { ok[n].antal++; r.className = ok[n].action; } else { r.className = "osynlig"; osynlig++; }
+      return n;
+    });
+    kok = ok;
+    const rader = ok.map((r, n) => `<tr class="${r.antal === 0 ? "skuggad" : ""}"><td>${(n + 1) * 10}</td><td><code>${esc(r.text)}</code></td><td>${r.antal === 0 ? "0 adresser – skuggad eller matchar inte paketet" : r.antal + (r.antal === 1 ? " adress" : " adresser")}</td></tr>`);
+    rader.push(`<tr><td></td><td><code>deny ip any any</code> (osynlig)</td><td>${osynlig} ${osynlig === 1 ? "adress" : "adresser"}</td></tr>`);
+    $("k-rader").innerHTML = `<tr><th>Nr</th><th>Rad</th><th>Beslutar för</th></tr>` + rader.join("") +
+      (fel.length ? `<tr><td colspan="3" class="fungerarinte">Gick inte att läsa: ${fel.map(esc).join("; ")}</td></tr>` : "");
+    [...$("k-tjanst").children].forEach((b, i) => b.classList.toggle("aktiv", i === kc));
+    [...$("k-kalla").children].forEach(b => b.classList.toggle("aktiv", b.dataset.n === kn));
+    $("k-info").textContent = kStandardInfo();
+  }
+  function kVisa(x) {
+    const p = kpaket(x), n = kbeslut[x];
+    krutor.forEach((r, i) => r.classList.toggle("vald", i === x));
+    const steg = [];
+    for (let i = 0; i < kok.length; i++) {
+      const skal = prova(kok[i], p);
+      if (skal) { steg.push(`<li>Rad ${(i + 1) * 10} <code>${esc(kok[i].text)}</code> – ${esc(skal)}</li>`); continue; }
+      steg.push(`<li class="beslut">Rad ${(i + 1) * 10} <code>${esc(kok[i].text)}</code> – träff: ${kok[i].action === "permit" ? "släpps igenom" : "stoppas"}</li>`);
+      break;
+    }
+    if (n < 0) steg.push(`<li class="beslut">Osynlig <code>deny ip any any</code> – ingen rad matchade, paketet stoppas</li>`);
+    $("k-info").innerHTML = `${esc(ip(p.src))} → ${esc(tjanstText(KOLUMNER[kc]))}<ol class="steg">${steg.join("")}</ol>`;
+  }
+  $("k-natet").addEventListener("mouseover", e => { const s = e.target.closest("span"); if (s) kVisa(+s.dataset.x); });
+  $("k-natet").addEventListener("click", e => { const s = e.target.closest("span"); if (s) kVisa(+s.dataset.x); });
+  klista.addEventListener("input", () => { [...$("k-snabb").children].forEach(x => x.classList.remove("aktiv")); kRita(); });
+  $("k-kalla").innerHTML = Object.entries(KNAT).map(([k, v]) => `<button type="button" data-n="${k}">${esc(v.namn)} ${v.nat}</button>`).join("");
+  $("k-kalla").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; kn = b.dataset.n; kRita(); });
+  $("k-tjanst").innerHTML = KOLUMNER.map((c, i) => `<button type="button" data-i="${i}">${esc(c.namn)} → ${c.server.ip}</button>`).join("");
+  $("k-tjanst").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; kc = +b.dataset.i; kRita(); });
+  $("k-snabb").innerHTML = Object.keys(KEX).map(n => `<button type="button">${esc(n)}</button>`).join("");
+  $("k-snabb").addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    const [text, c, n] = KEX[b.textContent];
+    klista.value = text; kc = c; kn = n;
+    [...$("k-snabb").children].forEach(x => x.classList.toggle("aktiv", x === b));
+    kRita();
+  });
+  $("k-snabb").children[0].click();
 }
 </script>
 </body>
