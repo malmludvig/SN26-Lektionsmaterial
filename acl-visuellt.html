@@ -173,7 +173,7 @@
 <p class="box">Kartan visar källadresser, precis som en standard-ACL ser dem. En utökad ACL tittar dessutom på destination, protokoll och port – men första träff och den osynliga <code>deny any</code> fungerar exakt likadant. Det ser du i <a href="#del5">del 5</a>.</p>
 
 <h2 id="del5">5. Utökade ACL:er som tabell</h2>
-<p>En utökad ACL tittar på fyra saker: <b>protokoll, källa, destination och port</b>. I <a href="#del3b">3.5</a> såg du en tjänst i taget. Här ser du alla på en gång: varje ruta är <b>ett paket</b>: raden säger vem som skickar, kolumnen säger vad paketet vill nå.</p>
+<p>En utökad ACL tittar på fyra saker: <b>protokoll, källa, destination och port</b>. I <a href="#del3b">3.5</a> såg du en tjänst i taget. Här ser du alla på en gång: varje ruta är <b>ett paket</b>. Raden säger vem som skickar, kolumnen säger vad paketet vill nå.</p>
 <p>Adresserna är desamma som på sidan <a href="exempel-utokade-acl.html">Exempel Utökade ACL:er</a>: LAN A är <code>192.168.10.0/24</code>, gästerna i LAN B är <code>192.168.20.0/24</code> och servrarna står i <code>10.0.0.0/24</code>. Siffran i rutan är raden som fattade beslutet.</p>
 <div class="legend"><span><i style="background:var(--tand)"></i>permit</span><span><i style="background:var(--nekad)"></i>deny</span><span><i style="background:repeating-linear-gradient(45deg,var(--osynlig),var(--osynlig) 3px,var(--slackt) 3px,var(--slackt) 6px)"></i>osynlig deny any – ingen rad matchade</span></div>
 <div class="ytan" id="u-yta">
