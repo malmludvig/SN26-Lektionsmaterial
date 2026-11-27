@@ -12,7 +12,7 @@ Lektionsmaterial för kursen **Routing och Switching Bas** – föreläsning 6, 
 | `utokade-acl-presentation.html` | Presentation Utökade ACL:er, med paketsimulator och övningar |
 | `wildcard-presentation.html` | Presentation Wildcard-masker, med tränare |
 | `exempel-utokade-acl.html` | Exempel på utökade ACL:er, från en rad till hela listor |
-| `acl-visuellt.html` | ACL visuellt – wildcard-masker och hela listor som rutnät |
+| `acl-visuellt.html` | ACL visuellt – wildcard-masker och hela listor som rutnät, utökade ACL:er som tabell |
 
 ## Filer som delas
 
