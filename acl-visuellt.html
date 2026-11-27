@@ -89,6 +89,8 @@
   <li><a href="#del2">Prova en egen mask</a></li>
   <li><a href="#del3">En hel ACL som karta</a></li>
   <li><a href="#del4">Vad kartan visar</a></li>
+  <li><a href="#del5">Utökade ACL:er som tabell</a></li>
+  <li><a href="#del6">Vad tabellen visar</a></li>
 </ol>
 </div>
 
@@ -143,7 +145,7 @@
   <tr><td>Hela nätet grönt utom några rutor</td><td>Specifik deny först, bred permit sist – det vanliga mönstret.</td></tr>
   <tr><td>Färgen ändras när du byter plats på två rader</td><td>Ordningen spelar roll. Samma rader kan ge helt olika resultat.</td></tr>
 </table></div>
-<p class="box">Kartan visar källadresser, precis som en standard-ACL ser dem. En utökad ACL tittar dessutom på destination, protokoll och port – men första träff och den osynliga <code>deny any</code> fungerar exakt likadant.</p>
+<p class="box">Kartan visar källadresser, precis som en standard-ACL ser dem. En utökad ACL tittar dessutom på destination, protokoll och port – men första träff och den osynliga <code>deny any</code> fungerar exakt likadant. Det ser du i <a href="#del5">del 5</a>.</p>
 
 <h2 id="del5">5. Utökade ACL:er som tabell</h2>
 <p>En utökad ACL tittar på fyra saker: <b>protokoll, källa, destination och port</b>. Då räcker inte ett rutnät med adresser. Här är varje ruta i stället <b>ett paket</b>: raden säger vem som skickar, kolumnen säger vad paketet vill nå.</p>
